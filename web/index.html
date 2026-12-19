@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JANFU Menu Editor</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; worker-src 'self' blob:; font-src 'self' data:; connect-src 'self' data: blob:">
+<link rel="icon" href="defaults/assets/crest.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="top">
+  <img class="logo" src="defaults/assets/crest.png" alt="">
+  <div class="appname">JANFU <b>Menu Editor</b></div>
+  <div id="projinfo"><span id="projname">Loading…</span><span id="saved"></span></div>
+  <div class="spacer"></div>
+  <button id="btnUndo" title="Undo (Ctrl+Z)">↶ Undo</button>
+  <button id="btnRedo" title="Redo (Ctrl+Y)">↷ Redo</button>
+  <div class="sep"></div>
+  <button id="btnOpen" title="Open, import or delete projects saved in this browser">Open project</button>
+  <button id="btnSaveAs" title="Copy this project under a new name">Save as…</button>
+  <button id="btnExport" title="Download this project as a .zip, to back it up or share it">Export</button>
+  <button id="btnReset" title="Start a fresh project from the current JANTAC_UI menu">New from JANTAC</button>
+  <div class="sep"></div>
+  <button id="btnBuild" class="primary" title="Pack the addon into a PBO">Build PBO</button>
+</header>
+<nav id="tabs">
+  <button data-tab="main" class="on"><i>▣</i>Main menu</button>
+  <button data-tab="bg"><i>▦</i>Backgrounds</button>
+  <button data-tab="pause"><i>⏸</i>Pause menu</button>
+  <button data-tab="sound"><i>♪</i>Music &amp; sound</button>
+  <button data-tab="build"><i>⚙</i>Build</button>
+  <div class="navfoot">Changes save automatically in this browser.<br>Press <b>Build PBO</b> when you are ready to try them in Arma.</div>
+</nav>
+<main id="view"></main>
+<div id="toast"></div>
+<div id="modal" hidden><div class="box"><h3 id="mTitle"></h3><div id="mBody"></div><div class="mBtns" id="mBtns"></div></div></div>
+<script src="core.js"></script>
+<script src="gen.js"></script>
+<script src="buttons.js"></script>
+<script src="webapi.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

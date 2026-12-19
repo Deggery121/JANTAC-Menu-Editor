@@ -1,0 +1,7 @@
+node_modules/
+*.pbo
+*.pbo.bak
+*.bisign
+*_unpacked.zip
+.DS_Store
+Thumbs.db

@@ -1,0 +1,346 @@
+{
+  "version": 1,
+  "addon": {
+    "prefix": "JANTAC_UI",
+    "patch": "JANTAC_UI_MenuLogo",
+    "author": "JANFU",
+    "requiredAddons": [
+      "A3_Ui_F",
+      "cba_xeh",
+      "cba_ui",
+      "ARMSCor_Common",
+      "fow_ui_c",
+      "ace_optionsmenu",
+      "cwr3_intro"
+    ]
+  },
+  "main": {
+    "crest": {
+      "show": true,
+      "image": "assets/crest.png",
+      "cx": 800,
+      "y": 144,
+      "size": 180
+    },
+    "title": {
+      "show": true,
+      "text": "JANFU TACTICAL",
+      "cx": 800,
+      "y": 336,
+      "w": 1200,
+      "size": 56,
+      "font": "PuristaBold",
+      "color": "#ffffff",
+      "outline": 2
+    },
+    "tagline": {
+      "show": true,
+      "text": "QUALITY ARMA GAMING SINCE 2014",
+      "cx": 800,
+      "y": 414,
+      "w": 1200,
+      "size": 20,
+      "font": "PuristaMedium",
+      "color": "#ffffff",
+      "outline": 1
+    },
+    "deploy": {
+      "show": true,
+      "label": "DEPLOY",
+      "host": "janfu.ddns.net",
+      "port": 2302,
+      "password": "seagull",
+      "color": "#2f56d8",
+      "cx": 800,
+      "cy": 484,
+      "w": 480
+    },
+    "links": {
+      "show": true,
+      "cx": 800,
+      "cy": 565,
+      "h": 45,
+      "gap": 42
+    },
+    "topBar": {
+      "solid": true,
+      "color": "#131418",
+      "editor": {
+        "show": true,
+        "label": "EDITOR",
+        "world": "Altis"
+      }
+    },
+    "icons": {
+      "recolor": true,
+      "session": "#4d8cff",
+      "exit": "#e62e2e"
+    },
+    "hide": {
+      "topLogo": true,
+      "fowLogo": true,
+      "fowImages": true,
+      "modIcons": true,
+      "ace": true
+    },
+    "memorial": {
+      "include": true
+    }
+  },
+  "links": [
+    {
+      "label": "MISSION MAKING TOOL",
+      "url": "https://deggery121.github.io/A3-JANTAC-Mission-Framework-Tool/",
+      "main": true,
+      "pause": true
+    },
+    {
+      "label": "JANFU.WORK",
+      "url": "https://www.janfu.work/",
+      "main": true,
+      "pause": true
+    }
+  ],
+  "linkStyle": {
+    "accent": "#7d9bff"
+  },
+  "pause": {
+    "enabled": true,
+    "crest": {
+      "show": true,
+      "cx": 1340,
+      "y": 120,
+      "size": 150
+    },
+    "title": {
+      "show": true,
+      "text": "JANFU TACTICAL",
+      "cx": 1340,
+      "y": 282,
+      "w": 520,
+      "size": 36,
+      "font": "PuristaBold",
+      "color": "#ffffff",
+      "outline": 2
+    },
+    "tagline": {
+      "show": true,
+      "text": "QUALITY ARMA GAMING SINCE 2014",
+      "cx": 1340,
+      "y": 334,
+      "w": 520,
+      "size": 15,
+      "font": "PuristaSemibold",
+      "color": "#ffffff",
+      "outline": 1
+    },
+    "links": {
+      "show": true,
+      "cx": 1340,
+      "cy": 398,
+      "h": 34,
+      "gap": 28
+    },
+    "dim": 0.45,
+    "restyle": {
+      "on": true,
+      "color": "#2f56d8",
+      "opacity": 0.6,
+      "x": 110,
+      "y": 250,
+      "w": 360,
+      "h": 42,
+      "gap": 6,
+      "font": 19,
+      "subH": 34,
+      "subFont": 17,
+      "indent": 24
+    }
+  },
+  "backgrounds": [
+    {
+      "id": "d1",
+      "name": "stonewall",
+      "file": "assets/bg/bg_01.jpg",
+      "ready": true
+    },
+    {
+      "id": "d2",
+      "name": "jungle",
+      "file": "assets/bg/bg_02.jpg",
+      "ready": true
+    },
+    {
+      "id": "d3",
+      "name": "birch",
+      "file": "assets/bg/bg_03.jpg",
+      "ready": true
+    },
+    {
+      "id": "d4",
+      "name": "btr",
+      "file": "assets/bg/bg_04.jpg",
+      "ready": true
+    },
+    {
+      "id": "d5",
+      "name": "wizard",
+      "file": "assets/bg/bg_05.jpg",
+      "ready": true
+    },
+    {
+      "id": "d6",
+      "name": "cosmonaut",
+      "file": "assets/bg/bg_06.jpg",
+      "ready": true
+    },
+    {
+      "id": "d7",
+      "name": "trenchline",
+      "file": "assets/bg/bg_07.jpg",
+      "ready": true
+    },
+    {
+      "id": "d8",
+      "name": "aircraft",
+      "file": "assets/bg/bg_08.jpg",
+      "ready": true
+    },
+    {
+      "id": "d9",
+      "name": "beach blast",
+      "file": "assets/bg/bg_09.jpg",
+      "ready": true
+    },
+    {
+      "id": "d10",
+      "name": "chinook crew",
+      "file": "assets/bg/bg_10.jpg",
+      "ready": true
+    },
+    {
+      "id": "d11",
+      "name": "bmp ridge",
+      "file": "assets/bg/bg_11.jpg",
+      "ready": true
+    },
+    {
+      "id": "d12",
+      "name": "mg sandbags",
+      "file": "assets/bg/bg_12.jpg",
+      "ready": true
+    },
+    {
+      "id": "d13",
+      "name": "cavalry rails",
+      "file": "assets/bg/bg_13.jpg",
+      "ready": true
+    },
+    {
+      "id": "d14",
+      "name": "lake town",
+      "file": "assets/bg/bg_14.jpg",
+      "ready": true
+    },
+    {
+      "id": "d15",
+      "name": "just monkeyin around",
+      "file": "assets/bg/bg_15.jpg",
+      "ready": true
+    },
+    {
+      "id": "d16",
+      "name": "colonial march",
+      "file": "assets/bg/bg_16.jpg",
+      "ready": true
+    },
+    {
+      "id": "d17",
+      "name": "checkpoint",
+      "file": "assets/bg/bg_17.jpg",
+      "ready": true
+    },
+    {
+      "id": "d18",
+      "name": "airfield fire",
+      "file": "assets/bg/bg_18.jpg",
+      "ready": true
+    },
+    {
+      "id": "d19",
+      "name": "sheriff",
+      "file": "assets/bg/bg_19.jpg",
+      "ready": true
+    },
+    {
+      "id": "d20",
+      "name": "boat monkey",
+      "file": "assets/bg/bg_20.jpg",
+      "ready": true
+    },
+    {
+      "id": "d21",
+      "name": "desert rooftop",
+      "file": "assets/bg/bg_21.jpg",
+      "ready": true
+    },
+    {
+      "id": "d22",
+      "name": "hill assault",
+      "file": "assets/bg/bg_22.jpg",
+      "ready": true
+    },
+    {
+      "id": "d23",
+      "name": "tank crew",
+      "file": "assets/bg/bg_23.jpg",
+      "ready": true
+    },
+    {
+      "id": "d24",
+      "name": "usmc jeep",
+      "file": "assets/bg/bg_24.jpg",
+      "ready": true
+    },
+    {
+      "id": "d25",
+      "name": "pacific ruins",
+      "file": "assets/bg/bg_25.jpg",
+      "ready": true
+    },
+    {
+      "id": "d26",
+      "name": "chinook ramp",
+      "file": "assets/bg/bg_26.jpg",
+      "ready": true
+    }
+  ],
+  "music": {
+    "include": true,
+    "file": "assets/music.ogg",
+    "duration": 188,
+    "volume": 1,
+    "loop": true,
+    "name": "JAN_Menu_Music.ogg"
+  },
+  "world": {
+    "start": "VR",
+    "vanillaScenes": true,
+    "backdrop": {
+      "on": true,
+      "color": "#090b0e",
+      "crest": 0.1
+    },
+    "scene": {
+      "on": true
+    }
+  },
+  "build": {
+    "outDir": "",
+    "backup": true,
+    "exportFolder": ""
+  },
+  "preview": {
+    "bg": 3
+  }
+}
