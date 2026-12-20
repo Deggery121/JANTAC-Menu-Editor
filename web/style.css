@@ -1,3 +1,8 @@
+@font-face { font-family: JStencil; font-weight: 700; src: url(lib/fonts/stardos-stencil-latin-700-normal.woff2) format('woff2'); }
+@font-face { font-family: JTypewriter; font-weight: 400; src: url(lib/fonts/special-elite-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: JTermMono; font-weight: 400; src: url(lib/fonts/share-tech-mono-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: JScript; font-weight: 400; src: url(lib/fonts/yellowtail-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: JSlab; font-weight: 400; src: url(lib/fonts/alfa-slab-one-latin-400-normal.woff2) format('woff2'); }
 @font-face { font-family: InterTex; font-weight: 600; src: url(lib/fonts/inter-latin-600-normal.woff2) format('woff2'); }
 @font-face { font-family: InterTex; font-weight: 700; src: url(lib/fonts/inter-latin-700-normal.woff2) format('woff2'); }
 @font-face { font-family: Barlow; font-weight: 400; src: url(lib/fonts/barlow-semi-condensed-latin-400-normal.woff2) format('woff2'); }

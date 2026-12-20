@@ -78,8 +78,8 @@ async function ensureTextures() {
   if (key === texCache.key) return;
   if (texBusy) { await texBusy; return ensureTextures(); }
   texBusy = (async () => {
-    await Buttons.ready();
-    texCache.deploy = Buttons.deploy(D.label, D.color, false, D.style);
+    await Buttons.ready(); themeFontsReady = true;
+    texCache.deploy =Buttons.deploy(D.label, D.color, false, D.style);
     texCache.deployHot = Buttons.deploy(D.label, D.color, true, D.style);
     texCache.deploy.url = texCache.deploy.canvas.toDataURL(); texCache.deployHot.url = texCache.deployHot.canvas.toDataURL();
     texCache.links = {};
@@ -141,6 +141,7 @@ function refreshStage() {
   if (bg) S.append(h('img', { class: 'bgimg', src: bgThumbUrl(bg, true) }));
   else S.append(h('div', { class: 'bgimg', style: { background: 'linear-gradient(#5d7a99,#24303d)' } }));
   if (which === 'pause' && P.pause.enabled && P.pause.dim > 0) S.append(h('div', { class: 'fixed', style: { inset: '0', background: `rgba(0,0,0,${P.pause.dim})` } }));
+  drawLayers(S, which);
   if (which === 'main') drawMainChrome(S); else drawPauseChrome(S);
   if (which === 'pause' && !P.pause.enabled) { S.append(h('div', { class: 'fixed', style: { inset: '0', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '30px', color: '#fff', background: 'rgba(0,0,0,.35)' } }, 'Pause menu additions are switched off')); return; }
   const lay = Gen.layout(P, which, linkFr());
@@ -196,11 +197,46 @@ function drawMainChrome(S) {
     h('img', { src: purl('assets/memorial/crest_small.png'), style: { width: '48px', height: '48px' } }), h('span', { style: { font: '600 14px Barlow', letterSpacing: '.04em', color: 'rgba(255,255,255,.85)' } }, 'IN MEMORIAM')));
   S.append(h('div', { class: 'fixed', style: { right: '14px', bottom: '8px', fontSize: '12px', color: 'rgba(255,255,255,.55)' } }, 'Preview • fonts approximate Arma\'s Purista'));
 }
-const RS_DEF = { on: true, color: '#2f56d8', opacity: 0.6, x: 110, y: 250, w: 360, h: 42, gap: 6, font: 19, subH: 34, subFont: 17, indent: 24 };
+const RS_DEF = { on: true, style: 'flat', heading: 'text', headTop: 'Game', headBottom: 'PAUSED', color: '#2f56d8', opacity: 0.6, x: 110, y: 250, w: 360, h: 42, gap: 6, font: 19, subH: 34, subFont: 17, indent: 24 };
 function rsGet() { P.pause.restyle = Object.assign({}, RS_DEF, P.pause.restyle || {}); return P.pause.restyle; }
 let pauseOptsOpen = false;   // preview only: show the Options list open
+
+// optional overlay picture (left edge, full height) and scanlines, under the menu's own controls
+function drawLayers(S, which) {
+  const o = P.overlay || {};
+  if (o.image && o[which]) {
+    const w = 900 * (o.aspect || 0.6), f = Math.max(0, Math.min(1, o.fade || 0));
+    const mask = f > 0 ? `linear-gradient(90deg, #000 ${Math.round((1 - f) * 100)}%, transparent 100%)` : 'none';
+    S.append(h('img', { class: 'fixed', src: purl(o.image), alt: '', style: { left: 0, top: 0, width: w + 'px', height: '900px', maxWidth: 'none', opacity: o.opacity ?? 0.9, webkitMaskImage: mask, maskImage: mask, pointerEvents: 'none' } }));
+  }
+  if (o.scan && o[which === 'main' ? 'scanMain' : 'scanPause']) S.append(h('div', { class: 'fixed', style: { inset: 0, background: 'repeating-linear-gradient(0deg, #000 0 2px, transparent 2px 4px)', opacity: o.scanOpacity ?? 0.3, pointerEvents: 'none' } }));
+}
+
+// textured pause buttons: one texture per button and state, cached until the layout or style changes
+const pauseTex = { key: '', set: null }, headTex = { key: '', url: '', canvas: null };
+let themeFontsReady = false;
+function ensurePauseTex() {
+  const r = rsGet(); if (!Gen.textured(r) || !themeFontsReady) return null;
+  const key = JSON.stringify([r.style, r.w, r.h, r.subH, r.indent, r.font, r.subFont]);
+  if (pauseTex.key === key) return pauseTex.set;
+  const set = {};
+  for (const k of Gen.PAUSE_KEYS) {
+    const sub = k === 'sub', o = { w: sub ? r.w - r.indent : r.w, h: sub ? r.subH : r.h, label: Gen.PAUSE_LABELS[k], font: sub ? r.subFont : r.font };
+    set[k] = {};
+    for (const st of ['normal', 'hot', 'off']) { const c = Buttons.pauseTexture(r.style, k, st, o); set[k][st] = { canvas: c, url: c.toDataURL() }; }
+  }
+  pauseTex.key = key; pauseTex.set = set; return set;
+}
+function ensureHeadTex() {
+  const r = rsGet(); if (r.heading !== 'retro' || !themeFontsReady) return null;
+  const key = JSON.stringify([r.heading, r.headTop, r.headBottom]);
+  if (headTex.key !== key) { headTex.canvas = Buttons.heading(r.heading, r.headTop, r.headBottom); headTex.url = headTex.canvas.toDataURL(); headTex.key = key; }
+  return headTex;
+}
+const PAUSE_ROW_KEY = { CONTINUE: 'continue', SAVE: 'save', RESTART: 'restart', OPTIONS: 'options', 'FIELD MANUAL': 'manual', ABORT: 'abort' };
 function drawPauseChrome(S) {
   const rs = rsGet(), on = rs.on;
+  if (on && Gen.textured(rs)) return drawPauseThemed(S, rs);
   if (!on) {   // vanilla look, bottom-left
     const col = h('div', { class: 'fixed', style: { left: '20px', top: '530px', width: '300px' } });
     col.append(h('div', { style: { height: '30px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 8px', font: '500 19px Barlow', color: '#fff', background: '#c8922b' } }, h('span', {}, 'PAUSED'), h('span', {}, 'Player Name')));
@@ -222,6 +258,32 @@ function drawPauseChrome(S) {
     S.append(h('div', { class: 'fixed', style: { left: (rs.x + rs.w + 20) + 'px', top: '18px', width: '792px', height: '774px', border: '1px dashed rgba(255,255,255,.35)', color: 'rgba(255,255,255,.5)', font: '500 13px Barlow', padding: '6px 8px', boxSizing: 'border-box', pointerEvents: 'none' } }, 'Debug console (when shown)'));
   }
   S.append(h('div', { class: 'fixed', style: { right: '14px', bottom: '8px', fontSize: '12px', color: 'rgba(255,255,255,.55)' } }, 'Approximate mock of Arma\'s pause menu'));
+}
+// pause preview for a themed button style: the real textures, with the label drawn the way Arma will
+function drawPauseThemed(S, rs) {
+  const th = Gen.PAUSE_TEXT[rs.style], set = ensurePauseTex(), head = ensureHeadTex(), hh = rs.heading === 'retro' ? Gen.HEAD_H : 0;
+  if (!set) { Buttons.ready().then(() => { themeFontsReady = true; refreshStage(); }); return; }
+  const rows = [];
+  ['CONTINUE', 'SAVE', 'RESTART', 'OPTIONS'].forEach(t => rows.push([t, false]));
+  if (pauseOptsOpen) ['VIDEO', 'AUDIO', 'CONTROLS', 'GAME'].forEach(t => rows.push([t, true]));
+  ['FIELD MANUAL', 'ABORT'].forEach(t => rows.push([t, false]));
+  let total = 38; rows.forEach(([, sub]) => total += (sub ? rs.subH : rs.h) + rs.gap);
+  const y = Math.min(rs.y, Math.max(40 + hh, 860 - total));
+  if (head) S.append(h('img', { class: 'fixed', src: head.url, alt: '', style: { left: (rs.x - 8) + 'px', top: (y - hh + 6) + 'px', width: hh * 2 + 'px', height: hh + 'px', maxWidth: 'none' } }));
+  const col = h('div', { class: 'fixed', style: { left: rs.x + 'px', top: y + 'px', width: rs.w + 'px' } });
+  col.append(h('div', { style: { height: '30px', marginBottom: '8px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' } },
+    h('span', { style: { font: '700 24px Barlow', letterSpacing: '.03em', color: th.title, visibility: hh ? 'hidden' : 'visible' } }, 'GAME PAUSED'),
+    h('span', { style: { font: '500 18px Barlow', color: th.name, opacity: 0.85 } }, 'Player Name')));
+  rows.forEach(([t, sub], i) => {
+    const k = sub ? 'sub' : PAUSE_ROW_KEY[t], st = i === 0 ? 'hot' : t === 'SAVE' ? 'off' : 'normal', ink = th[k] || th.def;
+    const hh2 = sub ? rs.subH : rs.h, centre = th.align === 'center';
+    col.append(h('div', { style: { position: 'relative', height: hh2 + 'px', marginBottom: rs.gap + 'px', marginLeft: sub ? rs.indent + 'px' : 0, backgroundImage: `url(${set[k][st].url})`, backgroundSize: '100% 100%',
+      display: 'flex', alignItems: 'center', justifyContent: centre ? 'center' : 'flex-start', paddingLeft: centre ? 0 : th.left + 'px', boxSizing: 'border-box',
+      font: `${th.font === 'PuristaBold' ? 700 : 600} ${sub ? rs.subFont : rs.font}px Barlow`, letterSpacing: '.03em', color: ink, opacity: st === 'off' ? 0.45 : 1 } }, t));
+  });
+  S.append(col);
+  S.append(h('div', { class: 'fixed', style: { left: (rs.x + rs.w + 20) + 'px', top: '18px', width: '792px', height: '774px', border: '1px dashed rgba(255,255,255,.35)', color: 'rgba(255,255,255,.5)', font: '500 13px Barlow', padding: '6px 8px', boxSizing: 'border-box', pointerEvents: 'none' } }, 'Debug console (when shown)'));
+  S.append(h('div', { class: 'fixed', style: { right: '14px', bottom: '8px', fontSize: '12px', color: 'rgba(255,255,255,.55)' } }, 'Approximate mock of Arma\'s pause menu. Mod-added Options buttons (CBA) keep their own look.'));
 }
 
 // drag / resize on the stage
@@ -320,8 +382,70 @@ function applyPreset(p) {
   Object.assign(P.main.deploy, { style: p.deploy, color: p.color });
   Object.assign(P.linkStyle, { style: p.link, accent: p.accent });
   P.main.topBar.color = p.bar;
-  if (P.pause.restyle) P.pause.restyle.color = p.pause;
+  for (const m of [P.main, P.pause]) { m.title.color = p.title; m.tagline.color = p.tag; }
+  Object.assign(rsGet(), p.pause, { color: p.pauseColor });
+  // a preset only switches the scanlines on or off; an overlay picture is the user's and stays as it is
+  P.overlay = Object.assign({}, Gen.defaultProject().overlay, P.overlay || {}, { scan: !!p.scan });
   texChanged(); buildInspector(); toast('Applied the ' + p.name + ' look. Undo puts it back.');
+}
+// small preview of a pause-button style: RESTART at rest and CONTINUE hovered, labelled the way Arma draws them
+function pauseStyleThumb(id) {
+  return thumb(['p', id].join('|'), () => {
+    const W = 360, H = 104, c = document.createElement('canvas'); c.width = W * 2; c.height = H * 2;
+    const x = c.getContext('2d'); x.scale(2, 2);
+    const rows = [['CONTINUE', 'continue', 'hot', 8], ['RESTART', 'restart', 'normal', 56]];
+    for (const [label, k, st, y] of rows) {
+      if (id === 'flat') { x.fillStyle = st === 'hot' ? '#2f56d8' : 'rgba(0,0,0,.6)'; x.fillRect(0, y, W, 42); }
+      else x.drawImage(Buttons.pauseTexture(id, k, st, { w: W, h: 42, label, font: 19 }), 0, y, W, 42);
+      const th = Gen.PAUSE_TEXT[id] || { def: '#ededed', left: 14, align: 'left', font: 'PuristaSemibold' };
+      x.font = `${th.font === 'PuristaBold' ? 700 : 600} 19px Barlow`; x.fillStyle = th[k] || th.def; x.textBaseline = 'middle';
+      x.textAlign = th.align === 'center' ? 'center' : 'left'; x.fillText(label, th.align === 'center' ? W / 2 : th.left, y + 22);
+    }
+    const u = c.toDataURL(); return { n: u, h: u };
+  });
+}
+function pauseStylePicker(I, rs) {
+  I.append(row('Button look', styleTiles(Buttons.PAUSE_STYLES, rs.style || 'flat', pauseStyleThumb, (id) => { rs.style = id; changed({ now: true }); refreshStage(); buildInspector(); }),
+    'Themed looks swap Arma\'s flat boxes for textures: one per button for normal, hover and greyed out. Arma still draws the labels in Purista. Options buttons that other mods add (CBA, ACE) keep their own look.'));
+  I.append(row('Heading', select(rs, 'heading', Buttons.HEADINGS.map(([v, l]) => [v, l]), () => { changed({ now: true }); refreshStage(); buildInspector(); }),
+    rs.heading === 'retro' ? 'Drawn as a picture in place of Arma\'s title, so it always reads in English.' : null));
+  if (rs.heading === 'retro') I.append(row('Script line', text(rs, 'headTop', { on: () => { changed(); refreshStage(); } })), row('Bold line', text(rs, 'headBottom', { upper: true, on: () => { changed(); refreshStage(); } })));
+}
+// the optional overlay (the user's own picture) and the scanline layer
+function overlaySettings(I) {
+  const o = P.overlay = Object.assign({}, Gen.defaultProject().overlay, P.overlay || {});
+  const upd = () => { changed(); refreshStage(); };
+  I.append(h('h2', {}, 'Overlay'));
+  if (!o.image) {
+    I.append(h('div', { class: 'inl', style: { display: 'flex', gap: '8px' } }, h('button', { onclick: () => guard(importOverlay) }, 'Import picture…')),
+      h('div', { class: 'hint' }, 'Optional. A picture down the left edge of the screen, full height, behind the menu. A PNG with a see-through background works best; the right edge fades into the scene.'));
+  } else {
+    I.append(h('div', { class: 'inl', style: { display: 'flex', gap: '8px', alignItems: 'center' } },
+      h('img', { src: purl(o.image), alt: '', style: { height: '56px', maxWidth: '90px', objectFit: 'contain', background: '#0b0d12', borderRadius: '4px' } }),
+      h('button', { class: 'small', onclick: () => guard(importOverlay) }, 'Replace…'),
+      h('button', { class: 'small danger', onclick: () => { o.image = ''; changed({ now: true }); refreshStage(); buildInspector(); } }, 'Remove')));
+    const slide = (key, min, max, step) => { const s = h('input', { type: 'range', min, max, step, value: o[key] }); s.addEventListener('input', () => { o[key] = parseFloat(s.value); upd(); }); return s; };
+    I.append(row('Strength', slide('opacity', 0.1, 1, 0.05)), row('Fade right edge', slide('fade', 0, 1, 0.05)),
+      h('div', { style: { display: 'flex', gap: '16px' } }, check(o, 'main', 'Main menu', upd), check(o, 'pause', 'Pause menu', upd)));
+  }
+  I.append(check(o, 'scan', 'Scanlines over the whole screen', () => { upd(); buildInspector(); }));
+  if (o.scan) {
+    const s = h('input', { type: 'range', min: 0.05, max: 0.6, step: 0.05, value: o.scanOpacity }); s.addEventListener('input', () => { o.scanOpacity = parseFloat(s.value); upd(); });
+    I.append(row('Strength', s), h('div', { style: { display: 'flex', gap: '16px' } }, check(o, 'scanMain', 'Main menu', upd), check(o, 'scanPause', 'Pause menu', upd)),
+      h('div', { class: 'hint' }, 'An old-monitor look. It sits behind the buttons, so labels stay sharp.'));
+  }
+}
+async function importOverlay() {
+  const f = await api.pickFiles({ title: 'Choose an overlay picture', filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp'] }] });
+  if (!f[0]) return;
+  const bmp = await createImageBitmap(new Blob([await api.readFile(f[0])]));
+  const scale = Math.min(1, 2048 / bmp.height), c = h('canvas', { width: Math.round(bmp.width * scale), height: Math.round(bmp.height * scale) });
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  const png = await new Promise(r => c.toBlob(r, 'image/png'));
+  await api.writeAsset(DIR, 'assets/overlay.png', new Uint8Array(await png.arrayBuffer()));
+  const o = P.overlay = Object.assign({}, Gen.defaultProject().overlay, P.overlay || {});
+  o.image = 'assets/overlay.png'; o.aspect = Math.max(0.15, Math.min(2.5, bmp.width / bmp.height));
+  changed({ now: true }); refreshStage(); buildInspector(); toast('Overlay added');
 }
 function presetPicker(I) {
   const cur = Buttons.PRESETS.find(p => p.deploy === (P.main.deploy.style || 'jantac') && p.color.toLowerCase() === (P.main.deploy.color || '').toLowerCase() && p.link === (P.linkStyle.style || 'jantac') && p.accent.toLowerCase() === (P.linkStyle.accent || '').toLowerCase());
@@ -357,6 +481,7 @@ function buildInspector() {
       const rs = rsGet();
       I.append(h('h2', {}, 'Arma\'s pause buttons'), check(rs, 'on', 'Restyle and re-place them in the JANFU look', () => { changed(); refreshStage(); buildInspector(); }),
         h('div', { class: 'hint' }, 'Colours, fonts and text size come from config. Position is set by a short script that runs when the menu opens and when Options is clicked (Arma and CBA place these buttons in code). The Options list always starts closed.'));
+      if (rs.on) pauseStylePicker(I, rs);
       if (rs.on) {
         const slider = (label, key, min, max, step, hint) => {
           const el = h('input', { type: 'range', min, max, step, value: rs[key] });
@@ -410,6 +535,7 @@ function buildInspector() {
 function pageSettings(I) {
   const m = P.main;
   presetPicker(I);
+  overlaySettings(I);
   I.append(h('h2', {}, 'Top bar'), check(m.topBar, 'solid', 'Solid bar (fills the strip above it too)'), row('Bar colour', color(m.topBar, 'color')));
   I.append(check(m.topBar.editor, 'show', 'EDITOR button in the middle of the bar', rebuildAfter));
   if (m.topBar.editor.show) I.append(row('Label', text(m.topBar.editor, 'label', { upper: true })), row('Opens on', text(m.topBar.editor, 'world'), 'Terrain picked automatically in Eden, e.g. Altis, Stratis, Malden, VR.'));
@@ -723,6 +849,24 @@ async function build() {
       add(`data/ui/link_${i}_hot.paa`, Core.writePAA(await canvasRgba(t.h.canvas), 1024, 128));
     }
     logLine('✓ Button textures'); progress(0.08);
+    // themed pause buttons, picture heading, overlay and scanlines
+    const rs = rsGet(), ov = P.overlay || {};
+    const pauseOnB = P.pause.enabled || rs.on || Gen.overlayOn(P, 'pause') || Gen.scanOn(P, 'pause');
+    if (pauseOnB && Gen.textured(rs)) {
+      themeFontsReady = true; pauseTex.key = ''; const set = ensurePauseTex();
+      for (const k of Gen.PAUSE_KEYS) for (const [st, suf] of [['normal', ''], ['hot', '_hot'], ['off', '_off']]) add(`data/ui/pause_${k}${suf}.paa`, Core.writePAA(await canvasRgba(set[k][st].canvas), 1024, 128));
+      logLine('✓ Pause button textures (' + rs.style + ')');
+    }
+    if (pauseOnB && rs.on && rs.heading === 'retro') { themeFontsReady = true; headTex.key = ''; const hd = ensureHeadTex(); add('data/ui/heading.paa', Core.writePAA(await canvasRgba(hd.canvas), 1024, 512)); logLine('✓ Pause heading picture'); }
+    if (ov.image && (ov.main || ov.pause)) {
+      const bmp = await createImageBitmap(new Blob([await api.readAsset(DIR, ov.image)]));
+      const W = 1024, H = Math.min(2048, Math.max(256, Math.pow(2, Math.round(Math.log2(W / (ov.aspect || 0.6))))));
+      const c = new OffscreenCanvas(W, H), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(bmp, 0, 0, W, H);
+      const f = Math.max(0, Math.min(1, ov.fade || 0));
+      if (f > 0) { const g = x.createLinearGradient(W * (1 - f), 0, W, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,1)'); x.globalCompositeOperation = 'destination-out'; x.fillStyle = g; x.fillRect(0, 0, W, H); }
+      add('data/overlay.paa', Core.writePAA(x.getImageData(0, 0, W, H).data, W, H)); logLine('✓ Overlay picture');
+    }
+    if (ov.scan && (ov.scanMain || ov.scanPause)) { add('data/scanlines.paa', Core.writePAA(await canvasRgba(Buttons.scanlines()), 64, 1024)); logLine('✓ Scanlines'); }
     // crest 512x512 PAA
     {
       const bytes = await api.readAsset(DIR, P.main.crest.image); const bmp = await createImageBitmap(new Blob([bytes]));
@@ -751,7 +895,7 @@ async function build() {
     }
     // scripts
     const fr = linkFr();
-    const pauseOn = P.pause.enabled || rsGet().on;
+    const pauseOn = pauseOnB;
     add('config.cpp', Gen.genConfig(P, { pause: pauseOn }));
     add('menuLogo.sqf', Gen.genMenu(P, Gen.layout(P, 'main', fr), n));
     if (pauseOn) add('pause.sqf', Gen.genPause(P, Gen.layout(P, 'pause', fr)));

@@ -31,12 +31,14 @@
       pause: {
         enabled: true,
         dim: 0.45,
-        restyle: { on: true, color: '#2f56d8', opacity: 0.6, x: 110, y: 250, w: 360, h: 42, gap: 6, font: 19, subH: 34, subFont: 17, indent: 24 },
+        restyle: { on: true, style: 'flat', heading: 'text', headTop: 'Game', headBottom: 'PAUSED', color: '#2f56d8', opacity: 0.6, x: 110, y: 250, w: 360, h: 42, gap: 6, font: 19, subH: 34, subFont: 17, indent: 24 },
         crest: { show: true, cx: 1340, y: 120, size: 150 },
         title: { show: true, text: 'JANFU TACTICAL', cx: 1340, y: 282, w: 520, size: 36, font: 'PuristaBold', color: '#ffffff', outline: 2 },
         tagline: { show: true, text: 'QUALITY ARMA GAMING SINCE 2014', cx: 1340, y: 334, w: 520, size: 15, font: 'PuristaSemibold', color: '#ffffff', outline: 1 },
         links: { show: true, cx: 1340, cy: 398, h: 34, gap: 28 }
       },
+      // optional picture down the left edge (the user's own image) and an optional full-screen scanline layer
+      overlay: { image: '', aspect: 0.6, opacity: 0.9, fade: 0.55, main: true, pause: true, scan: false, scanOpacity: 0.3, scanMain: true, scanPause: true },
       backgrounds: [],
       music: { include: true, file: 'assets/music.ogg', duration: 188, volume: 1, loop: true },
       world: { start: 'VR', vanillaScenes: true, scene: { on: true }, backdrop: { on: true, color: '#090b0e', crest: 0.1 } },
@@ -158,7 +160,7 @@ private _logos = (allControls _display) select {(ctrlClassName _x) in ["Logo", "
     if (H.fowImages) parts.push(String.raw`// Faces of War still-image background and any other full-screen picture
 {
     private _ctrl = _x; private _t = toLower (ctrlText _ctrl); private _p = ctrlPosition _ctrl;
-    if (_t != "" && {ctrlIDC _ctrl != 98750}) then {
+    if (_t != "" && {!(ctrlIDC _ctrl in [98750, 98751, 98752])}) then {
         if (((_t find "fow") >= 0) || {((_p select 2) > 0.5) && ((_p select 3) > 0.5)}) then {
             diag_log format ["[JANFU_Menu] hiding %1 (%2)", ctrlClassName _ctrl, _t];
             _ctrl ctrlShow false; _ctrl ctrlSetFade 1; _ctrl ctrlCommit 0;
@@ -358,13 +360,54 @@ call _tick;`);
     RscDisplayInterrupt: ['ButtonCancel', 'ButtonSave', 'ButtonRevert', 'ButtonOptions', 'ButtonVideo', 'ButtonAudio', 'ButtonControls', 'ButtonGame', 'ButtonTutorialHints', 'ButtonReturnToHub', 'ButtonAbort', 'ButtonSkip', 'ButtonAgain'],
     RscDisplayMPInterrupt: ['ButtonCancel', 'ButtonSAVE', 'ButtonSkip', 'ButtonRespawn', 'ButtonOptions', 'ButtonVideo', 'ButtonAudio', 'ButtonControls', 'ButtonGame', 'ButtonTutorialHints', 'ButtonAbort'],
   };
-  const RS_DEFAULT = { on: true, color: '#2f56d8', opacity: 0.6, x: 110, y: 250, w: 360, h: 42, gap: 6, font: 19, subH: 34, subFont: 17, indent: 24 };
+  const RS_DEFAULT = { on: true, style: 'flat', heading: 'text', headTop: 'Game', headBottom: 'PAUSED', color: '#2f56d8', opacity: 0.6, x: 110, y: 250, w: 360, h: 42, gap: 6, font: 19, subH: 34, subFont: 17, indent: 24 };
   const rsOf = (P) => Object.assign({}, RS_DEFAULT, P.pause.restyle || {});
   const PAUSE_SUBS = ['ButtonVideo', 'ButtonAudio', 'ButtonControls', 'ButtonGame'];
   const PAUSE_NAME_PARENT = { RscDisplayInterrupt: 'Title', RscDisplayMPInterrupt: 'CA_Title' };
+  // textured pause buttons: which texture set each of Arma's buttons uses
+  const PB_KEY = { ButtonCancel: 'continue', ButtonSave: 'save', ButtonSAVE: 'save', ButtonRevert: 'restart', ButtonOptions: 'options', ButtonTutorialHints: 'manual', ButtonAbort: 'abort' };
+  const pbKey = (b) => PAUSE_SUBS.includes(b) ? 'sub' : (PB_KEY[b] || 'other');
+  const PAUSE_KEYS = ['continue', 'save', 'restart', 'options', 'manual', 'abort', 'other', 'sub'];
+  const PAUSE_LABELS = { continue: 'CONTINUE', save: 'SAVE', restart: 'RESTART', options: 'OPTIONS', manual: 'FIELD MANUAL', abort: 'ABORT', other: 'RESPAWN', sub: 'CONTROLS' };
+  // per theme: label colour per button, label indent and alignment, title and player-name colours, label font
+  const PAUSE_TEXT = {
+    terminal: { def: '#8dffa8', abort: '#ff8a8a', left: 30, align: 'left', title: '#5dff85', name: '#8dffa8', font: 'PuristaSemibold' },
+    ww2: { def: '#23221a', left: 14, align: 'left', title: '#e6dcc0', name: '#e6dcc0', font: 'PuristaBold' },
+    retro: { def: '#b8322a', restart: '#f6ecd6', manual: '#4b4130', abort: '#f6ecd6', left: 0, align: 'center', title: '#f6ead0', name: '#f2dcb4', font: 'PuristaBold' },
+    vietnam: { def: '#1f2414', abort: '#f2e6c8', left: 14, align: 'left', title: '#e9dcb4', name: '#e9dcb4', font: 'PuristaBold' }
+  };
+  const textured = (r) => r.on && r.style && r.style !== 'flat' && PAUSE_TEXT[r.style];
+  const HEAD_H = 150;   // picture heading: 300 x 150 design px above the title row
+  const overlayOn = (P, where) => { const o = P.overlay || {}; return !!(o.image && o[where]); };
+  const scanOn = (P, where) => { const o = P.overlay || {}; return !!(o.scan && o[where === 'main' ? 'scanMain' : 'scanPause']); };
+  // the overlay and scanline pictures, as background-layer controls (under every button)
+  function cfgLayers(P, where, tab) {
+    const o = P.overlay || {}, pre = P.addon.prefix, L = [];
+    if (overlayOn(P, where)) L.push(`${tab}class JANFU_Overlay: RscPicture
+${tab}{
+${tab}	idc = 98751;
+${tab}	text = ${q('\\' + pre + '\\data\\overlay.paa')};
+${tab}	x = "safezoneX";
+${tab}	y = "safezoneY";
+${tab}	w = "${n(900 * (o.aspect || 0.6))} * (safezoneH / 900) * 0.75";
+${tab}	h = "safezoneH";
+${tab}	colorText[] = {1, 1, 1, ${n(o.opacity == null ? 0.9 : o.opacity)}};
+${tab}};`);
+    if (scanOn(P, where)) L.push(`${tab}class JANFU_Scanlines: RscPicture
+${tab}{
+${tab}	idc = 98752;
+${tab}	text = ${q('\\' + pre + '\\data\\scanlines.paa')};
+${tab}	x = "safezoneXAbs";
+${tab}	y = "safezoneY";
+${tab}	w = "safezoneWAbs";
+${tab}	h = "safezoneH";
+${tab}	colorText[] = {1, 1, 1, ${n(o.scanOpacity == null ? 0.3 : o.scanOpacity)}};
+${tab}};`);
+    return L.join('\n');
+  }
   function cfgPause(P) {
-    const pz = P.pause, rs = rsOf(P).on, dim = pz.dim > 0;
-    if (!rs && !dim) return '';
+    const pz = P.pause, rs = rsOf(P).on, dim = pz.dim > 0, layers = overlayOn(P, 'pause') || scanOn(P, 'pause');
+    if (!rs && !dim && !layers) return '';
     const out = [];
     for (const disp of ['RscDisplayInterrupt', 'RscDisplayMPInterrupt']) {
       const L = [`
@@ -384,9 +427,12 @@ class ${disp}: RscStandardDisplay
 			h = "safezoneH";
 			colorBackground[] = {0, 0, 0, ${n(pz.dim)}};
 		};`);
+      if (layers) L.push(cfgLayers(P, 'pause', '\t\t'));
       L.push(`	};`);
       if (rs) {
-        const r = rsOf(P), bg = `{0, 0, 0, ${n(r.opacity)}}`, hot = cfgColor(r.color, 0.92);
+        const r = rsOf(P), bg = `{0, 0, 0, ${n(r.opacity)}}`, hot = cfgColor(r.color, 0.92), th = textured(r);
+        const titleCol = r.heading === 'retro' ? '{0, 0, 0, 0}' : th ? cfgColor(th.title) : '{1, 1, 1, 1}';
+        const nameCol = th ? cfgColor(th.name, 0.85) : '{1, 1, 1, 0.6}';
         L.push(`	class controls
 	{
 		class Title: RscTitle
@@ -394,11 +440,44 @@ class ${disp}: RscStandardDisplay
 			text = "GAME PAUSED";` : ''}
 			font = "PuristaBold";
 			sizeEx = "24 * safezoneH / 900";
-			colorText[] = {1, 1, 1, 1};
+			colorText[] = ${titleCol};
 		};
 		// debug console: start just right of the button column (it's too big to shrink)
 		class DebugConsole: RscDebugConsole { x = "0.5 + (${n(r.x + r.w + 20)} - 800) * (safezoneH / 900) * 0.75"; };
-		class PlayersName: ${PAUSE_NAME_PARENT[disp]} { font = "PuristaMedium"; sizeEx = "18 * safezoneH / 900"; colorText[] = {1, 1, 1, 0.6}; };`);
+		class PlayersName: ${PAUSE_NAME_PARENT[disp]} { font = "PuristaMedium"; sizeEx = "18 * safezoneH / 900"; colorText[] = ${nameCol}; };`);
+        if (th) {
+          const pre = P.addon.prefix, tex = (k, s) => q(`\\${pre}\\data\\ui\\pause_${k}${s}.paa`);
+          const centre = th.align === 'center', left = `"${n(th.left)} * (safezoneH / 900) * 0.75"`;
+          for (const b of PAUSE_BUTTONS[disp]) {
+            const sub = PAUSE_SUBS.includes(b), k = pbKey(b), ink = th[k] || th.def;
+            L.push(`		class ${b}: RscButtonMenu
+		{
+			animTextureNormal = ${tex(k, '')};
+			animTextureDefault = ${tex(k, '')};
+			animTextureOver = ${tex(k, '_hot')};
+			animTextureFocused = ${tex(k, '_hot')};
+			animTexturePressed = ${tex(k, '_hot')};
+			animTextureDisabled = ${tex(k, '_off')};
+			textureNoShortcut = "#(argb,8,8,3)color(0,0,0,0)";
+			colorBackground[] = {1, 1, 1, 1};
+			colorBackgroundFocused[] = {1, 1, 1, 1};
+			colorBackground2[] = {1, 1, 1, 1};
+			color[] = ${cfgColor(ink)};
+			color2[] = ${cfgColor(ink)};
+			colorFocused[] = ${cfgColor(ink)};
+			colorText[] = ${cfgColor(ink)};
+			colorDisabled[] = ${cfgColor(ink, 0.45)};
+			size = "${n(sub ? r.subFont : r.font)} * safezoneH / 900";
+			sizeEx = "${n(sub ? r.subFont : r.font)} * safezoneH / 900";
+			class TextPos { left = ${centre ? 0 : left}; top = 0; right = ${centre ? 0 : 0.005}; bottom = 0; forceMiddle = 1; };
+			class Attributes { font = ${q(th.font)}; color = ${q(ink)}; align = ${q(th.align)}; shadow = "false"; };
+		};`);
+          }
+          L.push(`	};`);
+          L.push(`};`);
+          out.push(L.join('\n'));
+          continue;
+        }
         for (const b of PAUSE_BUTTONS[disp]) { const sub = PAUSE_SUBS.includes(b); L.push(`		class ${b}: RscButtonMenu
 		{
 			colorBackground[] = ${bg};
@@ -427,7 +506,7 @@ class ${disp}: RscStandardDisplay
   function sqfPauseLayout(P) {
     const r = rsOf(P);
     return String.raw`// ---- Arma's own pause buttons: JANFU layout (look comes from config.cpp) ----------------------
-uiNamespace setVariable ["JANFU_pLay", [${[r.x, r.y, r.w, r.h, r.gap, r.subH, r.indent, r.font, r.subFont].map(n).join(', ')}]];
+uiNamespace setVariable ["JANFU_pLay", [${[r.x, r.y, r.w, r.h, r.gap, r.subH, r.indent, r.font, r.subFont, r.heading === 'retro' ? HEAD_H : 0].map(n).join(', ')}]];
 // the Options list: Arma's 4 buttons plus any CBA adds (Addon Options, ACE, ...)
 uiNamespace setVariable ["JANFU_pSubs", {
     params ["_display"];
@@ -438,7 +517,7 @@ uiNamespace setVariable ["JANFU_pSubs", {
 uiNamespace setVariable ["JANFU_pLayout", {
     params ["_display", ["_t", 0], ["_fadeSubs", true], ["_log", false]];
     if (isNull _display) exitWith {};
-    (uiNamespace getVariable "JANFU_pLay") params ["_x0", "_y0", "_w", "_h", "_gap", "_subH", "_ind", "_fs", "_subFs"];
+    (uiNamespace getVariable "JANFU_pLay") params ["_x0", "_y0", "_w", "_h", "_gap", "_subH", "_ind", "_fs", "_subFs", ["_hh", 0]];
     private _S = (safeZoneH / pixelH) / 900;
     private _rx = {0.5 + (_this - 800) * _S * pixelW};
     private _ry = {safeZoneY + _this * _S * pixelH};
@@ -458,12 +537,15 @@ uiNamespace setVariable ["JANFU_pLayout", {
     { _rows pushBack [_x, false]; if (ctrlIDC _x == 101) then { { _rows pushBack [_x, true] } forEach _subs; }; } forEach _top;
     private _total = 30 + 8;
     { if (!(_x select 1) || _open) then { _total = _total + ([_h, _subH] select (_x select 1)) + _gap }; } forEach _rows;
-    private _y = _y0 min ((860 - _total) max 40);           // move up if the open list would run off the screen
+    private _y = _y0 min ((860 - _total) max (40 + _hh));   // move up if the open list would run off the screen
     private _place = {
         params ["_c", "_px", "_py", "_pw", "_ph"];
         _c ctrlSetPosition [_px call _rx, _py call _ry, _pw * _S * pixelW, _ph * _S * pixelH];
         _c ctrlCommit _t;
     };
+    // picture heading (themes that draw "GAME PAUSED" as a picture) sits just above the title row
+    private _head = _display displayCtrl 98795;
+    if (!isNull _head) then { [_head, _x0 - 8, _y - _hh + 6, _hh * 2, _hh] call _place };
     { [_display displayCtrl _x, _x0, _y, _w, 30] call _place } forEach [1050, 523, 109];
     _y = _y + 30 + 8;
     private _ys = _y;
@@ -515,7 +597,12 @@ diag_log "[JANFU_Pause] layout applied";`;
     return String.raw`// ${P.addon.prefix} pause menu additions - generated by JANFU Menu Editor
 params ["_display"];
 if (isNull _display) exitWith {};
-` + SQF_HELPERS + '\n\n' + (P.pause.enabled ? sqfElements(P, 'pause', lay, P.addon.prefix) + '\n\n' : '') + (rsOf(P).on ? sqfPauseLayout(P) + '\n' : '');
+` + SQF_HELPERS + '\n\n' + (P.pause.enabled ? sqfElements(P, 'pause', lay, P.addon.prefix) + '\n\n' : '')
+      + (rsOf(P).on && rsOf(P).heading === 'retro' ? `// picture heading in place of Arma's GAME PAUSED title (placed by the layout below)
+private _headPic = _display ctrlCreate ["RscPicture", 98795];
+_headPic ctrlSetText ${q('\\' + P.addon.prefix + '\\data\\ui\\heading.paa')};
+_headPic ctrlCommit 0;\n\n` : '')
+      + (rsOf(P).on ? sqfPauseLayout(P) + '\n' : '');
   }
 
   // ---------------------------------------------------------------- menuMusicStop.sqf
@@ -669,7 +756,7 @@ class RscDisplayMain: RscStandardDisplay
 			y = "safezoneY";
 			w = "safezoneWAbs";
 			h = "safezoneH";
-		};
+		};${(overlayOn(P, 'main') || scanOn(P, 'main')) ? '\n' + cfgLayers(P, 'main', '\t\t') : ''}
 	};
 	class controls
 	{`);
@@ -898,6 +985,7 @@ _display displayAddEventHandler ["KeyDown", {
     return out;
   }
 
-  const Gen = { DESIGN_W, DESIGN_H, defaultProject, layout, genConfig, genMenu, genPause, genMusicStop, genSceneScript, genSceneMission, genSceneInit, sceneWorlds, sceneOn, cfgPause, cfgBackdrop, check, slug };
+  const Gen = { DESIGN_W, DESIGN_H, defaultProject, layout, genConfig, genMenu, genPause, genMusicStop, genSceneScript, genSceneMission, genSceneInit, sceneWorlds, sceneOn, cfgPause, cfgBackdrop, check, slug,
+    PAUSE_TEXT, PAUSE_KEYS, PAUSE_LABELS, HEAD_H, textured, rsOf, overlayOn, scanOn };
   if (typeof module !== 'undefined' && module.exports) module.exports = Gen; else root.Gen = Gen;
 })(typeof window !== 'undefined' ? window : globalThis);
