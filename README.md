@@ -7,7 +7,9 @@ Edit the **JANTAC_UI** main menu and pause menu for Arma 3, then build `jantac_u
 ## What you can change
 
 - **Main menu:** crest, title, tagline, the DEPLOY button (server, port, colour), link buttons, the top bar, and which other mods' logos to hide
-- **Button styles:** DEPLOY in JANTAC (the original slanted look), Solid, Pill, Tonal or Block, and links in JANTAC, Arrow, Pill or Plate. Five ready-made looks (JANTAC, Field, Night ops, Desert, Steel) set the styles and colours together. Every style keeps the same click area in Arma.
+- **Button styles:** DEPLOY in JANTAC (the original slanted look), Solid, Pill, Tonal, Block, Terminal, Stencil tag or Ribbon, and links in JANTAC, Arrow, Pill, Plate, Bracket, Typewriter, Sign or Field. Every style keeps the same click area in Arma.
+- **Themes:** Terminal (green phosphor), WW2 stencil, Retro signs and Jungle restyle both menus at once: DEPLOY, links, colours, and Arma's own pause buttons, which get a texture per button for normal, hover and greyed out. Arma still draws the button labels in Purista. Retro also swaps "GAME PAUSED" for a picture heading. The simpler looks (JANTAC, Field, Night ops, Desert, Steel) keep the flat pause buttons.
+- **Overlay (optional):** import your own picture to run down the left edge of the main and/or pause menu, full height, with a fade into the scene. None is included by default. A separate switch adds scanlines over the whole screen (the Terminal theme turns them on).
 - **Backgrounds:** add screenshots. The editor applies the JANFU grade, crops them to 16:9 and sizes them for Arma. You can reorder them, remove them, or keep one ungraded.
 - **Pause menu:** your additions to the Escape menu
 - **Music & sound:** menu music (OGG, MP3, WAV, FLAC or M4A, converted to Ogg Vorbis), plus the quiet menu scene and backdrop
@@ -67,6 +69,12 @@ node serve.js
 ```
 
 and open http://localhost:8123. The editor needs to be served over http(s); opening `index.html` straight from disk won't work.
+
+### Fonts
+
+Texture fonts in `web/lib/fonts` (drawn into button pictures only; Arma never loads them): Barlow Semi Condensed, Inter, Stardos Stencil, Share Tech Mono and Alfa Slab One under the SIL Open Font License 1.1, and Special Elite and Yellowtail under the Apache License 2.0, all from Fontsource.
+
+Pause-menu themes for mod-added Options buttons (CBA Addon Options, ACE) aren't covered: those are made in code by their own mods and keep their own look.
 
 ### Publish
 

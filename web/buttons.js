@@ -29,9 +29,14 @@
   function lum(c) { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); }
   function inkOn(c) { const L = lum(c), white = 1.05 / (L + 0.05), dark = (L + 0.05) / (lum([11, 13, 18]) + 0.05); return dark > white * 1.15 ? '#0b0d12' : '#ffffff'; }
 
+  // theme fonts (drawn into textures only; Arma itself never needs them)
+  const F = { stencil: 'JStencil', type: 'JTypewriter', mono: 'JTermMono', script: 'JScript', slab: 'JSlab', ui: 'Barlow' };
   async function ready() {
-    await Promise.all([document.fonts.load(`700 40px ${FONT}`), document.fonts.load(`600 40px ${FONT}`)]);
+    await Promise.all([`700 40px ${FONT}`, `600 40px ${FONT}`, `700 40px ${F.stencil}`, `400 40px ${F.type}`, `400 40px ${F.mono}`,
+      `400 40px ${F.script}`, `400 40px ${F.slab}`, `600 40px ${F.ui}`, `700 40px ${F.ui}`].map(f => document.fonts.load(f)));
   }
+  // small seeded random, so a texture looks the same every build
+  function rng(seed) { let s = 0; for (const ch of String(seed)) s = (s * 31 + ch.charCodeAt(0)) | 0; return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
   function finish(big, w, h) {
     const c = canvas(w, h), x = c.getContext('2d');
@@ -49,9 +54,9 @@
     for (const ch of text) { ctx.fillText(ch, x, y); x += ctx.measureText(ch).width + spacing; }
   }
   // largest font size (step 2) whose text plus extra fits maxW
-  function fit(x, text, weight, start, min, track, extra, maxW) {
+  function fit(x, text, weight, start, min, track, extra, maxW, family) {
     let fs = start, sp, tw;
-    for (; fs > min; fs -= 2 * SS) { x.font = `${weight} ${fs}px ${FONT}`; sp = track * fs; tw = textWidth(x, text, sp); if (tw + extra(fs) <= maxW) break; }
+    for (; fs > min; fs -= 2 * SS) { x.font = `${weight} ${fs}px ${family || FONT}`; sp = track * fs; tw = textWidth(x, text, sp); if (tw + extra(fs) <= maxW) break; }
     return { fs, sp, tw };
   }
   // straight arrow pointing right: shaft from ax to ax+len, head size hs
@@ -215,16 +220,236 @@
     }
   };
 
+  // ------------------------------------------------------------ shared texture helpers (theme styles)
+  function speckle(x, x0, y0, w, h, rnd, n, col, amax) {
+    x.save(); x.fillStyle = col;
+    for (let i = 0; i < n; i++) { x.globalAlpha = rnd() * amax; const s = 0.6 + rnd() * 1.6; x.fillRect(x0 + rnd() * w, y0 + rnd() * h, s, s); }
+    x.restore();
+  }
+  function blotches(x, x0, y0, w, h, rnd, n, col, amax) {
+    x.save();
+    for (let i = 0; i < n; i++) {
+      const cx = x0 + rnd() * w, cy = y0 + rnd() * h, r = 4 + rnd() * Math.min(w, h) * 0.5;
+      const g = x.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, col.replace('A', (amax * (0.4 + rnd() * 0.6)).toFixed(3))); g.addColorStop(1, col.replace('A', '0'));
+      x.fillStyle = g; x.fillRect(cx - r, cy - r, r * 2, r * 2);
+    }
+    x.restore();
+  }
+  // a rectangle with torn, slightly uneven edges
+  function tornPath(x, x0, y0, w, h, rnd, jag) {
+    const pts = [], seg = (ax, ay, bx, by, n, nx, ny) => { for (let i = 0; i < n; i++) { const t = i / n, j = (rnd() - 0.5) * jag * 2; pts.push([ax + (bx - ax) * t + nx * j, ay + (by - ay) * t + ny * j]); } };
+    const nH = Math.max(6, Math.round(w / 22)), nV = Math.max(3, Math.round(h / 10));
+    seg(x0, y0, x0 + w, y0, nH, 0, 0.35); seg(x0 + w, y0, x0 + w, y0 + h, nV, 1, 0); seg(x0 + w, y0 + h, x0, y0 + h, nH, 0, 0.35); seg(x0, y0 + h, x0, y0, nV, 0.5, 0);
+    x.beginPath(); pts.forEach(([px, py], i) => i ? x.lineTo(px, py) : x.moveTo(px, py)); x.closePath();
+  }
+  function ribbonPath(x, x0, y0, w, h, notch) {
+    x.beginPath(); x.moveTo(x0, y0); x.lineTo(x0 + w, y0); x.lineTo(x0 + w - notch, y0 + h / 2); x.lineTo(x0 + w, y0 + h); x.lineTo(x0, y0 + h); x.lineTo(x0 + notch, y0 + h / 2); x.closePath();
+  }
+  function sparkle(x, cx, cy, r, col) {
+    x.save(); x.fillStyle = col; x.beginPath();
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 - Math.PI / 2, rr = i % 2 ? r * 0.22 : r; x.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); }
+    x.closePath(); x.fill(); x.restore();
+  }
+  function chevrons(x, rx, cy, s, lw, front, back) {
+    const one = (ox, col) => { x.strokeStyle = col; x.lineWidth = lw; x.lineCap = 'square'; x.lineJoin = 'miter'; x.beginPath(); x.moveTo(ox - s * 0.5, cy - s); x.lineTo(ox + s * 0.5, cy); x.lineTo(ox - s * 0.5, cy + s); x.stroke(); };
+    x.save(); one(rx - s * 1.5, back); one(rx, front); x.restore();
+  }
+  function cornerMarks(x, x0, y0, w, h, len, th, col) {
+    x.save(); x.fillStyle = col;
+    for (const [cx, cy, sx, sy] of [[x0, y0, 1, 1], [x0 + w, y0, -1, 1], [x0, y0 + h, 1, -1], [x0 + w, y0 + h, -1, -1]]) {
+      x.fillRect(sx > 0 ? cx : cx - len, sy > 0 ? cy : cy - th, len, th); x.fillRect(sx > 0 ? cx : cx - th, sy > 0 ? cy : cy - len, th, len);
+    }
+    x.restore();
+  }
+
+  // ------------------------------------------------------------ theme DEPLOY styles (same click box as the others)
+  Object.assign(DRAW, {
+    terminal(x, base, hot, text) {
+      const ink = hot ? '#e6ffec' : css(mix(base, WHITE, 0.45));
+      x.fillStyle = hot ? css(mix(base, BLACK, 0.72), 0.92) : css(mix(base, BLACK, 0.86), 0.85);
+      x.fillRect(BX0, BY0, BW, BH);
+      if (hot) { x.save(); x.beginPath(); x.rect(BX0, BY0, BW, BH); x.clip(); x.strokeStyle = css(base, 0.35); x.lineWidth = 26 * SS; x.strokeRect(BX0, BY0, BW, BH); x.restore(); }
+      x.lineWidth = 3 * SS; x.strokeStyle = css(base, hot ? 1 : 0.55); x.strokeRect(BX0 + 1.5 * SS, BY0 + 1.5 * SS, BW - 3 * SS, BH - 3 * SS);
+      cornerMarks(x, BX0, BY0, BW, BH, 30 * SS, 5 * SS, css(base));
+      const f = fit(x, text, 400, 70 * SS, 20 * SS, 0.3, (fs) => hot ? fs * 0.9 : 0, BW * 0.78, F.mono);
+      x.font = `400 ${f.fs}px ${F.mono}`; x.textBaseline = 'middle'; x.fillStyle = ink;
+      const total = f.tw + (hot ? f.fs * 0.9 : 0), sx = (BX0 + BX1) / 2 - total / 2;
+      drawSpaced(x, text, sx, BCY + 3 * SS, f.sp);
+      if (hot) x.fillRect(sx + f.tw + f.fs * 0.3, BCY - f.fs * 0.36, f.fs * 0.5, f.fs * 0.74);
+    },
+    stencil(x, base, hot, text) {
+      const rnd = rng('deploy-stencil'), fill = hot ? mix(base, WHITE, 0.12) : base, ink = inkOn(fill);
+      tornPath(x, BX0, BY0, BW, BH, rnd, 3 * SS); x.fillStyle = css(fill); x.fill();
+      x.save(); x.clip(); speckle(x, BX0, BY0, BW, BH, rnd, 1400, '#000', 0.35); blotches(x, BX0, BY0, BW, BH, rnd, 14, 'rgba(255,250,235,A)', 0.22); x.restore();
+      const chevW = BH * 0.62, f = fit(x, text, 700, 66 * SS, 20 * SS, 0.2, () => 0, (BW - chevW) * 0.78, F.stencil);
+      x.font = `700 ${f.fs}px ${F.stencil}`; x.textBaseline = 'middle'; x.fillStyle = ink;
+      drawSpaced(x, text, BX0 + (BW - chevW) / 2 - f.tw / 2, BCY + 3 * SS, f.sp);
+      chevrons(x, BX1 - chevW * 0.42 + (hot ? 8 * SS : 0), BCY, BH * 0.17, 8 * SS, '#e2b33a', ink);
+    },
+    ribbon(x, base, hot, text) {
+      const rnd = rng('deploy-ribbon'), fill = hot ? mix(base, WHITE, 0.12) : base, edge = mix(base, BLACK, 0.38), notch = BH * 0.32;
+      ribbonPath(x, BX0, BY0, BW, BH, notch); x.fillStyle = css(edge); x.fill();
+      ribbonPath(x, BX0 + 8 * SS, BY0 + 7 * SS, BW - 16 * SS, BH - 14 * SS, notch * 0.85); x.fillStyle = css(fill); x.fill();
+      x.save(); x.clip(); speckle(x, BX0, BY0, BW, BH, rnd, 900, '#000', 0.22); x.restore();
+      const ink = inkOn(fill) === '#ffffff' ? '#f6ecd6' : '#3a1612';
+      const f = fit(x, text, 400, 64 * SS, 20 * SS, 0.08, (fs) => fs * 1.6, (BW - notch * 2) * 0.82, F.slab);
+      x.font = `400 ${f.fs}px ${F.slab}`; x.textBaseline = 'middle'; x.fillStyle = ink;
+      const sx = (BX0 + BX1) / 2 - f.tw / 2; drawSpaced(x, text, sx, BCY + 3 * SS, f.sp);
+      const gold = hot ? '#f4d27a' : '#e8c06a';
+      sparkle(x, sx - f.fs * 0.6, BCY, f.fs * 0.3, gold); sparkle(x, sx + f.tw + f.fs * 0.6, BCY, f.fs * 0.3, gold);
+    }
+  });
+  DEPLOY_STYLES.push(['terminal', 'Terminal', 'Bracketed HUD frame, monospace'], ['stencil', 'Stencil tag', 'Worn torn-edge tag, stencil type'], ['ribbon', 'Ribbon', 'Retro enamel ribbon banner']);
+
+  // ------------------------------------------------------------ theme link styles
+  Object.assign(LINK, {
+    bracket(x, text, hot, acc, W) {
+      const t = `[ ${text} ]`, f = fit(x, t, 400, 54 * SS, 16 * SS, 0.06, () => 0, W * 0.96, F.mono);
+      x.font = `400 ${f.fs}px ${F.mono}`; x.textBaseline = 'middle';
+      const sx = (W - f.tw) / 2, cy = 62 * SS;
+      shadowText(x, t, sx, cy, f.sp);
+      x.save(); if (hot) { x.shadowColor = css(acc, 0.9); x.shadowBlur = 14 * SS; }
+      x.fillStyle = hot ? '#eafff0' : css(mix(acc, WHITE, 0.35)); drawSpaced(x, t, sx, cy, f.sp); x.restore();
+      return f.tw;
+    },
+    typewriter(x, text, hot, acc, W) {
+      const t = text + '  \u203A', f = fit(x, t, 400, 50 * SS, 16 * SS, 0.05, () => 10 * SS, W * 0.96, F.type);
+      x.font = `400 ${f.fs}px ${F.type}`; x.textBaseline = 'middle';
+      const sx = (W - f.tw) / 2, cy = 58 * SS;
+      shadowText(x, t, sx, cy, f.sp); x.fillStyle = '#efe7cf'; drawSpaced(x, t, sx, cy, f.sp);
+      x.fillStyle = hot ? css(mix(acc, WHITE, 0.25)) : css(acc, 0.8); x.fillRect(sx, 98 * SS, f.tw, (hot ? 5 : 3) * SS);
+      return f.tw + 10 * SS;
+    },
+    sign(x, text, hot, acc, W) {
+      const ph = 82 * SS, cy = 64 * SS, pad = (fs) => fs * 0.9, rnd = rng('link-sign');
+      const f = fit(x, text, 700, 46 * SS, 16 * SS, 0.06, (fs) => pad(fs) * 2, W * 0.96, F.ui);
+      const total = f.tw + pad(f.fs) * 2, sx = (W - total) / 2, bg = hot ? acc : [239, 227, 194];
+      rrect(x, sx + 2 * SS, cy - ph / 2, total - 4 * SS, ph, 9 * SS); x.fillStyle = css(bg); x.fill();
+      x.save(); x.clip(); speckle(x, sx, cy - ph / 2, total, ph, rnd, 500, '#000', 0.2); x.restore();
+      x.lineWidth = 4 * SS; x.strokeStyle = css(hot ? mix(acc, BLACK, 0.35) : acc); x.stroke();
+      rrect(x, sx + 9 * SS, cy - ph / 2 + 7 * SS, total - 18 * SS, ph - 14 * SS, 5 * SS); x.lineWidth = 2 * SS; x.stroke();
+      x.font = `700 ${f.fs}px ${F.ui}`; x.textBaseline = 'middle'; x.fillStyle = hot ? inkOn(acc) : css(acc);
+      drawSpaced(x, text, sx + pad(f.fs), cy + 2 * SS, f.sp);
+      return total;
+    },
+    field(x, text, hot, acc, W) {
+      const t = text + '  \u203A', f = fit(x, t, 600, 52 * SS, 16 * SS, 0.1, () => 10 * SS, W * 0.96, F.ui);
+      x.font = `600 ${f.fs}px ${F.ui}`; x.textBaseline = 'middle';
+      const sx = (W - f.tw) / 2 + (hot ? 4 * SS : 0), cy = 58 * SS;
+      shadowText(x, t, sx, cy, f.sp); x.fillStyle = '#f0e6c8'; drawSpaced(x, t, sx, cy, f.sp);
+      x.fillStyle = hot ? css(mix(acc, WHITE, 0.2)) : css(acc, 0.7); x.fillRect((W - f.tw) / 2, 98 * SS, f.tw, (hot ? 5 : 3) * SS);
+      return f.tw + 10 * SS;
+    }
+  });
+  LINK_STYLES.push(['bracket', 'Bracket', '[ TERMINAL ] text, glows on hover'], ['typewriter', 'Typewriter', 'Typewritten, underlined'], ['sign', 'Sign', 'Small enamel sign, fills on hover'], ['field', 'Field', 'Cream text, coloured underline']);
+
+  // ------------------------------------------------------------ Arma's own pause buttons: one texture per button and state
+  // Drawn at the button's real proportions (w x h design px) into 1024x128. Arma draws the label on top.
+  const PAUSE_STYLES = [
+    ['flat', 'Flat', 'Plain colour boxes (original)'],
+    ['terminal', 'Terminal', 'Bracketed green HUD frames, red ABORT'],
+    ['ww2', 'Stencil tags', 'Worn khaki tags; full width on hover'],
+    ['retro', 'Enamel signs', 'Retro signs, ribbon banner on hover'],
+    ['vietnam', 'Jungle tags', 'Tan tags; mustard on hover']
+  ];
+  // per style: label colours, indent and alignment (shared with the config generator)
+  const PAUSE_TEXT = (root.Gen && root.Gen.PAUSE_TEXT) || {};
+  const pauseInk = (style, key) => { const t = PAUSE_TEXT[style]; return (t && (t[key] || t.def)) || '#ededed'; };
+  function labelW(label, fontPx) { const c = canvas(4, 4).getContext('2d'); c.font = `600 ${fontPx}px ${F.ui}`; return c.measureText(label).width * 1.04; }
+  const PAUSE = {
+    terminal(x, w, h, key, st, o) {
+      const c = key === 'abort' ? [255, 84, 84] : [61, 255, 110], m = 2;
+      x.fillStyle = st === 'hot' ? 'rgba(18,64,32,.82)' : st === 'off' ? 'rgba(8,24,12,.5)' : 'rgba(8,24,12,.64)';
+      if (key === 'abort') x.fillStyle = st === 'hot' ? 'rgba(70,16,16,.82)' : st === 'off' ? 'rgba(24,8,8,.5)' : 'rgba(26,8,8,.64)';
+      x.fillRect(m, m, w - 2 * m, h - 2 * m);
+      if (st === 'hot') { x.save(); x.beginPath(); x.rect(m, m, w - 2 * m, h - 2 * m); x.clip(); x.strokeStyle = css(c, 0.3); x.lineWidth = 12; x.strokeRect(m, m, w - 2 * m, h - 2 * m); x.restore(); }
+      x.lineWidth = 1.6; x.strokeStyle = css(c, st === 'hot' ? 1 : st === 'off' ? 0.18 : 0.38); x.strokeRect(m + 0.8, m + 0.8, w - 2 * m - 1.6, h - 2 * m - 1.6);
+      if (st !== 'off') cornerMarks(x, m, m, w - 2 * m, h - 2 * m, st === 'hot' ? 14 : 11, 2.4, css(c, st === 'hot' ? 1 : 0.85));
+      if (st === 'hot') {
+        x.strokeStyle = css(c); x.lineWidth = 2; x.lineCap = 'round';
+        x.beginPath(); x.moveTo(13, h / 2 - 5); x.lineTo(18, h / 2); x.lineTo(13, h / 2 + 5); x.stroke();
+        x.beginPath(); x.moveTo(w - 13, h / 2 - 5); x.lineTo(w - 18, h / 2); x.lineTo(w - 13, h / 2 + 5); x.stroke();
+      }
+    },
+    ww2(x, w, h, key, st, o) { tagButton(x, w, h, key, st, o, key === 'abort' ? ['#c48a6e', '#d29c80'] : ['#b8a679', '#c9b88a'], ['#e8c34a', '#f3ecd8']); },
+    vietnam(x, w, h, key, st, o) { tagButton(x, w, h, key, st, o, key === 'abort' ? ['#8f6b4a', '#a37b56'] : ['#cbb987', '#e0bf55'], ['#a8322a', '#f6ecd6']); },
+    retro(x, w, h, key, st, o) {
+      const V = { restart: ['#6e9db3', '#2f5566'], manual: ['#eee2bf', '#8a7a55'], abort: ['#c23b2e', '#7d1f17'] }[key] || ['#efe3c2', '#b8322a'];
+      const bg = hexRgb(V[0]), bd = hexRgb(V[1]), rnd = rng('retro-' + key + st), cx = w / 2, tw = labelW(o.label || '', o.font);
+      if (st === 'hot') {
+        ribbonPath(x, 0, 3, w, h - 6, 11); x.fillStyle = css(bd); x.fill();
+        ribbonPath(x, 3, 6, w - 6, h - 12, 9.5); x.fillStyle = css(bg); x.fill();
+        x.save(); x.clip(); speckle(x, 0, 0, w, h, rnd, 260, '#000', 0.2); x.restore();
+        const g = '#d4a43c'; sparkle(x, cx - tw / 2 - 16, h / 2, 6.5, g); sparkle(x, cx + tw / 2 + 16, h / 2, 6.5, g);
+        return;
+      }
+      if (st === 'off') x.globalAlpha = 0.5;
+      rrect(x, 3, 3, w - 6, h - 7, 6); x.fillStyle = css(bg); x.fill();
+      x.save(); x.clip(); speckle(x, 0, 0, w, h, rnd, 260, '#000', 0.2); x.restore();
+      x.fillStyle = 'rgba(0,0,0,.28)'; x.fillRect(8, h - 4, w - 16, 2);
+      x.lineWidth = 2.4; x.strokeStyle = css(bd); rrect(x, 3, 3, w - 6, h - 7, 6); x.stroke();
+      x.lineWidth = 1.1; rrect(x, 7, 7, w - 14, h - 15, 3.5); x.stroke();
+      if (key === 'restart' && st !== 'off') { sparkle(x, 22, h / 2 - 1, 6, '#f6ecd6'); sparkle(x, w - 22, h / 2 - 1, 6, '#f6ecd6'); }
+      if (key === 'options') {
+        x.fillStyle = css(bd); const gap = tw / 2 + 12, y = h / 2 - 3;
+        for (const dy of [0, 4]) { x.fillRect(18, y + dy, Math.max(0, cx - gap - 18), 1.4); x.fillRect(cx + gap, y + dy, Math.max(0, w - 18 - cx - gap), 1.4); }
+      }
+      x.globalAlpha = 1;
+    }
+  };
+  function tagButton(x, w, h, key, st, o, cols, chev) {
+    const rnd = rng('tag-' + key + st), full = st === 'hot';
+    const tagW = full ? w - 2 : key === 'sub' ? w * 0.62 : Math.min(w - 2, Math.max(84, labelW(o.label || '', o.font) + 30));
+    if (st === 'off') x.globalAlpha = 0.5;
+    tornPath(x, 1, 3, tagW, h - 6, rnd, 1.4); x.fillStyle = full ? cols[1] : cols[0]; x.fill();
+    x.save(); x.clip(); speckle(x, 0, 0, tagW + 2, h, rnd, 520, '#000', 0.38); blotches(x, 0, 0, tagW, h, rnd, 6, 'rgba(255,250,235,A)', 0.2); x.restore();
+    x.globalAlpha = 1;
+    if (full) chevrons(x, w - 16, h / 2, h * 0.17, 3.2, chev[0], chev[1]);
+  }
+  function pauseTexture(style, key, state, o) {
+    const W = 1024, H = 128, big = canvas(W * SS, H * SS), x = big.getContext('2d');
+    x.scale(W * SS / o.w, H * SS / o.h);
+    (PAUSE[style] || (() => {}))(x, o.w, o.h, key, state, o);
+    return finish(big, W, H);
+  }
+
+  // ------------------------------------------------------------ pictures: retro heading, scanlines
+  const HEADINGS = [['text', 'Arma text', "Arma's own GAME PAUSED title"], ['retro', 'Retro script', '"Game PAUSED" drawn as a picture']];
+  function heading(style, top, bottom) {
+    const W = 1024, H = 512, big = canvas(W * SS, H * SS), x = big.getContext('2d');
+    x.scale(W * SS / 300, H * SS / 150);
+    const outline = (fn, lw) => { x.lineJoin = 'round'; x.strokeStyle = '#8c2a22'; x.lineWidth = lw; fn('stroke'); x.fillStyle = '#f4e6c6'; fn('fill'); };
+    const t1 = top || 'Game', t2 = (bottom || 'PAUSED').toUpperCase();
+    x.save(); x.translate(10, 54); x.rotate(-8 * Math.PI / 180);
+    let s1 = 60; x.font = `400 ${s1}px ${F.script}`; while (x.measureText(t1).width > 200 && s1 > 20) { s1 -= 2; x.font = `400 ${s1}px ${F.script}`; }
+    outline((m) => x[m + 'Text'](t1, 0, 0), 5); x.restore();
+    let s2 = 66; x.font = `400 ${s2}px ${F.slab}`; while (x.measureText(t2).width > 270 && s2 > 20) { s2 -= 2; x.font = `400 ${s2}px ${F.slab}`; }
+    outline((m) => x[m + 'Text'](t2, 22, 132), 7);
+    sparkle(x, 280, 24, 17, '#e8c06a');
+    return finish(big, W, H);
+  }
+  function scanlines() {
+    const c = canvas(64, 1024), x = c.getContext('2d'); x.fillStyle = '#000';
+    for (let y = 0; y < 1024; y += 4) x.fillRect(0, y, 64, 2);
+    return c;
+  }
+
   // Whole-menu looks: each sets the button styles and the colours that go with them.
+  // title/tag: main and pause title colours; pause: Arma's pause buttons; scan: scanline layer.
+  const P0 = { style: 'flat', h: 42, gap: 6, font: 19, heading: 'text' };
   const PRESETS = [
-    { id: 'jantac', name: 'JANTAC', deploy: 'jantac', color: '#2f56d8', link: 'jantac', accent: '#7d9bff', bar: '#131418', pause: '#2f56d8' },
-    { id: 'field', name: 'Field', deploy: 'block', color: '#5b6b3a', link: 'arrow', accent: '#cdb57e', bar: '#15160f', pause: '#5b6b3a' },
-    { id: 'night', name: 'Night ops', deploy: 'tonal', color: '#c8402f', link: 'plate', accent: '#e0624f', bar: '#0d0e10', pause: '#a3362a' },
-    { id: 'desert', name: 'Desert', deploy: 'solid', color: '#b5793a', link: 'pill', accent: '#e3a35c', bar: '#17130f', pause: '#b5793a' },
-    { id: 'steel', name: 'Steel', deploy: 'pill', color: '#4c5866', link: 'arrow', accent: '#a7bccf', bar: '#121417', pause: '#4c5866' }
+    { id: 'jantac', name: 'JANTAC', deploy: 'jantac', color: '#2f56d8', link: 'jantac', accent: '#7d9bff', bar: '#131418', pauseColor: '#2f56d8', title: '#ffffff', tag: '#ffffff', pause: P0, scan: false },
+    { id: 'field', name: 'Field', deploy: 'block', color: '#5b6b3a', link: 'arrow', accent: '#cdb57e', bar: '#15160f', pauseColor: '#5b6b3a', title: '#ffffff', tag: '#ffffff', pause: P0, scan: false },
+    { id: 'night', name: 'Night ops', deploy: 'tonal', color: '#c8402f', link: 'plate', accent: '#e0624f', bar: '#0d0e10', pauseColor: '#a3362a', title: '#ffffff', tag: '#ffffff', pause: P0, scan: false },
+    { id: 'desert', name: 'Desert', deploy: 'solid', color: '#b5793a', link: 'pill', accent: '#e3a35c', bar: '#17130f', pauseColor: '#b5793a', title: '#ffffff', tag: '#ffffff', pause: P0, scan: false },
+    { id: 'steel', name: 'Steel', deploy: 'pill', color: '#4c5866', link: 'arrow', accent: '#a7bccf', bar: '#121417', pauseColor: '#4c5866', title: '#ffffff', tag: '#ffffff', pause: P0, scan: false },
+    { id: 'terminal', name: 'Terminal', theme: true, deploy: 'terminal', color: '#3dff6e', link: 'bracket', accent: '#3dff6e', bar: '#06100a', pauseColor: '#2a9a4a', title: '#d9ffe3', tag: '#8dffa8', pause: { style: 'terminal', h: 44, gap: 10, font: 20, heading: 'text' }, scan: true },
+    { id: 'ww2', name: 'WW2 stencil', theme: true, deploy: 'stencil', color: '#c2b083', link: 'typewriter', accent: '#b8a679', bar: '#1b1a13', pauseColor: '#b8a679', title: '#efe7cf', tag: '#e6dcc0', pause: { style: 'ww2', h: 44, gap: 10, font: 21, heading: 'text' }, scan: false },
+    { id: 'retro', name: 'Retro signs', theme: true, deploy: 'ribbon', color: '#c23b2e', link: 'sign', accent: '#b8322a', bar: '#183038', pauseColor: '#c23b2e', title: '#f6ead0', tag: '#f2dcb4', pause: { style: 'retro', h: 50, gap: 14, font: 22, heading: 'retro' }, scan: false },
+    { id: 'vietnam', name: 'Jungle', theme: true, deploy: 'stencil', color: '#a8322a', link: 'field', accent: '#cbb987', bar: '#1b2214', pauseColor: '#cbb987', title: '#f0e6c8', tag: '#e9dcb4', pause: { style: 'vietnam', h: 44, gap: 10, font: 21, heading: 'text' }, scan: false }
   ];
 
   function rgbaOf(c) { return c.getContext('2d').getImageData(0, 0, c.width, c.height).data; }
 
-  root.Buttons = { ready, deploy, link, rgbaOf, DEPLOY_STYLES, LINK_STYLES, PRESETS };
+  root.Buttons = { ready, deploy, link, rgbaOf, DEPLOY_STYLES, LINK_STYLES, PRESETS, PAUSE_STYLES, PAUSE_TEXT, pauseInk, pauseTexture, HEADINGS, heading, scanlines };
 })(window);
