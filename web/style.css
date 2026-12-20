@@ -136,3 +136,17 @@ main#view { overflow: hidden; display: flex; min-width: 0; min-height: 0; }
 .projlist .projrow.cur .pname { font-weight:700; }
 .outstatus { margin:4px 0; }
 .typpath { font:12px Consolas, monospace; background:#0b0d12; padding:6px 8px; border-radius:4px; user-select:all; overflow-x:auto; white-space:nowrap; flex:1; min-width:0; }
+
+/* button style pickers */
+.styletiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 2px 0 6px; }
+.styletile { display: flex; flex-direction: column; gap: 6px; padding: 6px; text-align: left; background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; transition: border-color .15s, transform .15s; }
+.styletile:hover { border-color: #3a4354; transform: translateY(-1px); }
+.styletile:active { transform: translateY(0); }
+.styletile.on { border-color: var(--accent2); box-shadow: inset 0 0 0 1px var(--accent2); }
+.styletile .swell { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; padding: 4px; border-radius: 5px; background: #0b0d12 linear-gradient(160deg, #26303c, #0e1116 70%); }
+.styletile .swell img { width: 100%; height: auto; display: block; }
+.styletile .swell img.lk { width: 78%; }
+.styletile .nm { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text); }
+.styletile .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; box-shadow: 0 0 0 1px rgba(255,255,255,.2); }
+.presets .swell { min-height: 74px; }
+@media (prefers-reduced-motion: reduce) { .styletile, .styletile:hover { transition: none; transform: none; } }

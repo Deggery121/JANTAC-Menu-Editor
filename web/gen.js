@@ -16,7 +16,7 @@
         crest: { show: true, image: 'assets/crest.png', cx: 800, y: 144, size: 180 },
         title: { show: true, text: 'JANFU TACTICAL', cx: 800, y: 336, w: 1200, size: 56, font: 'PuristaBold', color: '#ffffff', outline: 2 },
         tagline: { show: true, text: 'QUALITY ARMA GAMING SINCE 2014', cx: 800, y: 414, w: 1200, size: 20, font: 'PuristaMedium', color: '#ffffff', outline: 1 },
-        deploy: { show: true, label: 'DEPLOY', host: 'janfu.ddns.net', port: 2302, password: 'seagull', color: '#2f56d8', cx: 800, cy: 484, w: 480 },
+        deploy: { show: true, label: 'DEPLOY', host: 'janfu.ddns.net', port: 2302, password: 'seagull', color: '#2f56d8', style: 'jantac', cx: 800, cy: 484, w: 480 },
         links: { show: true, cx: 800, cy: 565, h: 45, gap: 42 },
         topBar: { solid: true, color: '#131418', editor: { show: true, label: 'EDITOR', world: 'Altis' } },
         icons: { recolor: true, session: '#4d8cff', exit: '#e62e2e' },
@@ -27,7 +27,7 @@
         { label: 'MISSION MAKING TOOL', url: 'https://deggery121.github.io/A3-JANTAC-Mission-Framework-Tool/', main: true, pause: true },
         { label: 'JANFU.WORK', url: 'https://www.janfu.work/', main: true, pause: true }
       ],
-      linkStyle: { accent: '#7d9bff' },
+      linkStyle: { accent: '#7d9bff', style: 'jantac' },
       pause: {
         enabled: true,
         dim: 0.45,
