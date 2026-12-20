@@ -73,17 +73,18 @@ function redo() { if (hIdx < hist.length - 1) { hIdx++; P = JSON.parse(hist[hIdx
 const texCache = { key: '', deploy: null, deployHot: null, links: {} };
 let texBusy = null;
 async function ensureTextures() {
-  const key = JSON.stringify([P.main.deploy.label, P.main.deploy.color, P.linkStyle.accent, P.links.map(l => l.label)]);
+  const D = P.main.deploy, LS = P.linkStyle;
+  const key = JSON.stringify([D.label, D.color, D.style, LS.accent, LS.style, P.links.map(l => l.label)]);
   if (key === texCache.key) return;
   if (texBusy) { await texBusy; return ensureTextures(); }
   texBusy = (async () => {
     await Buttons.ready();
-    texCache.deploy = Buttons.deploy(P.main.deploy.label, P.main.deploy.color, false);
-    texCache.deployHot = Buttons.deploy(P.main.deploy.label, P.main.deploy.color, true);
+    texCache.deploy = Buttons.deploy(D.label, D.color, false, D.style);
+    texCache.deployHot = Buttons.deploy(D.label, D.color, true, D.style);
     texCache.deploy.url = texCache.deploy.canvas.toDataURL(); texCache.deployHot.url = texCache.deployHot.canvas.toDataURL();
     texCache.links = {};
     P.links.forEach((l, i) => {
-      const a = Buttons.link(l.label, false, P.linkStyle.accent), b = Buttons.link(l.label, true, P.linkStyle.accent);
+      const a = Buttons.link(l.label, false, LS.accent, LS.style), b = Buttons.link(l.label, true, LS.accent, LS.style);
       texCache.links[i] = { n: a, h: b, url: a.canvas.toDataURL(), hot: b.canvas.toDataURL(), fr: a.fraction };
     });
     texCache.key = key;
@@ -278,6 +279,61 @@ function select(obj, key, options, on) {
 }
 const FONTS = [['PuristaBold', 'Purista Bold'], ['PuristaSemibold', 'Purista Semibold'], ['PuristaMedium', 'Purista Medium'], ['PuristaLight', 'Purista Light'], ['RobotoCondensedBold', 'Roboto Condensed Bold'], ['RobotoCondensed', 'Roboto Condensed']];
 const texChanged = () => { texCache.key = ''; ensureTextures().then(() => { refreshStage(); }); changed(); };
+
+// style pickers: a tile per style showing the real texture; hovering a tile shows its hover state
+const thumbCache = new Map();
+let thumbWait = null;
+function thumb(key, make) {
+  // until the button fonts load, draw without caching and redraw the panel once they are in
+  if (!(document.fonts.check(`700 40px InterTex`) && document.fonts.check(`600 40px InterTex`))) {
+    if (!thumbWait) thumbWait = Buttons.ready().then(() => { thumbWait = null; buildInspector(); });
+    return make();
+  }
+  if (!thumbCache.has(key)) { if (thumbCache.size > 120) thumbCache.clear(); thumbCache.set(key, make()); } return thumbCache.get(key); }
+function styleTiles(styles, current, pair, onPick) {
+  const grid = h('div', { class: 'styletiles' });
+  for (const [id, name, desc] of styles) {
+    const t = pair(id), img = h('img', { src: t.n, alt: '' });
+    grid.append(h('button', {
+      class: 'styletile' + (id === current ? ' on' : ''), title: desc, 'aria-pressed': id === current ? 'true' : 'false',
+      onmouseenter: () => { img.src = t.h; }, onmouseleave: () => { img.src = t.n; }, onfocus: () => { img.src = t.h; }, onblur: () => { img.src = t.n; },
+      onclick: () => onPick(id)
+    }, h('span', { class: 'swell' }, img), h('span', { class: 'nm' }, name)));
+  }
+  return grid;
+}
+function deployPair(id, label, color) {
+  return thumb(['d', id, label, color].join('|'), () => ({ n: Buttons.deploy(label, color, false, id).canvas.toDataURL(), h: Buttons.deploy(label, color, true, id).canvas.toDataURL() }));
+}
+function linkPair(id, label, accent) {
+  return thumb(['l', id, label, accent].join('|'), () => ({ n: Buttons.link(label, false, accent, id).canvas.toDataURL(), h: Buttons.link(label, true, accent, id).canvas.toDataURL() }));
+}
+function deployStylePicker(I) {
+  const d = P.main.deploy;
+  I.append(row('Style', styleTiles(Buttons.DEPLOY_STYLES, d.style || 'jantac', (id) => deployPair(id, d.label, d.color), (id) => { d.style = id; texChanged(); buildInspector(); }), 'Point at a style to see its hover state. The click area in Arma is the same for every style.'));
+}
+function linkStylePicker(I) {
+  const s = P.linkStyle, label = (P.links[0] && P.links[0].label) || 'JANFU.WORK';
+  I.append(row('Style', styleTiles(Buttons.LINK_STYLES, s.style || 'jantac', (id) => linkPair(id, label, s.accent), (id) => { s.style = id; texChanged(); buildInspector(); }), 'Used on the main menu and the pause menu.'));
+}
+function applyPreset(p) {
+  Object.assign(P.main.deploy, { style: p.deploy, color: p.color });
+  Object.assign(P.linkStyle, { style: p.link, accent: p.accent });
+  P.main.topBar.color = p.bar;
+  if (P.pause.restyle) P.pause.restyle.color = p.pause;
+  texChanged(); buildInspector(); toast('Applied the ' + p.name + ' look. Undo puts it back.');
+}
+function presetPicker(I) {
+  const cur = Buttons.PRESETS.find(p => p.deploy === (P.main.deploy.style || 'jantac') && p.color.toLowerCase() === (P.main.deploy.color || '').toLowerCase() && p.link === (P.linkStyle.style || 'jantac') && p.accent.toLowerCase() === (P.linkStyle.accent || '').toLowerCase());
+  const grid = h('div', { class: 'styletiles presets' });
+  for (const p of Buttons.PRESETS) {
+    const d = deployPair(p.deploy, P.main.deploy.label || 'DEPLOY', p.color), l = linkPair(p.link, (P.links[0] && P.links[0].label) || 'JANFU.WORK', p.accent);
+    grid.append(h('button', { class: 'styletile' + (cur === p ? ' on' : ''), 'aria-pressed': cur === p ? 'true' : 'false', onclick: () => applyPreset(p) },
+      h('span', { class: 'swell', style: { background: p.bar } }, h('img', { src: d.n, alt: '' }), h('img', { class: 'lk', src: l.n, alt: '' })),
+      h('span', { class: 'nm' }, h('i', { class: 'dot', style: { background: p.color } }), p.name)));
+  }
+  I.append(h('h2', {}, 'Look'), grid, h('div', { class: 'hint' }, 'Sets the DEPLOY and link styles, their colours, the top bar and the pause-menu hover colour together. Fine-tune each one after.'));
+}
 const rebuildAfter = () => { changed(); buildInspector(); };
 
 function buildInspector() {
@@ -342,6 +398,7 @@ function buildInspector() {
   if (key === 'deploy') {
     I.append(h('h2', {}, 'DEPLOY button'), check(o, 'show', 'Show the button', rebuildAfter));
     I.append(row('Label', text(o, 'label', { upper: true, on: texChanged })), row('Colour', color(o, 'color', texChanged)));
+    deployStylePicker(I);
     I.append(h('h2', {}, 'Server it joins'), row('Address', text(o, 'host', { ph: 'janfu.ddns.net' })), row('Port', num(o, 'port', 1, 65535)));
     const pw = text(o, 'password'); pw.type = 'password';
     I.append(row('Password', h('div', { class: 'inl' }, pw, h('button', { class: 'small', onclick: (e) => { pw.type = pw.type === 'password' ? 'text' : 'password'; e.target.textContent = pw.type === 'password' ? 'Show' : 'Hide'; } }, 'Show')), 'Leave empty for no password. Anyone with the mod can read it.'));
@@ -352,6 +409,7 @@ function buildInspector() {
 
 function pageSettings(I) {
   const m = P.main;
+  presetPicker(I);
   I.append(h('h2', {}, 'Top bar'), check(m.topBar, 'solid', 'Solid bar (fills the strip above it too)'), row('Bar colour', color(m.topBar, 'color')));
   I.append(check(m.topBar.editor, 'show', 'EDITOR button in the middle of the bar', rebuildAfter));
   if (m.topBar.editor.show) I.append(row('Label', text(m.topBar.editor, 'label', { upper: true })), row('Opens on', text(m.topBar.editor, 'world'), 'Terrain picked automatically in Eden, e.g. Altis, Stratis, Malden, VR.'));
@@ -378,7 +436,8 @@ function linkSettings(I, which, o, center) {
     I.append(card);
   });
   if (P.links.length < 6) I.append(h('button', { onclick: () => { P.links.push({ label: 'NEW LINK', url: 'https://', main: true, pause: false }); texChanged(); buildInspector(); } }, '+ Add a link'));
-  I.append(h('h2', {}, 'Look'), row('Hover colour', color(P.linkStyle, 'accent', texChanged)), row('Height', num(o, 'h', 14, 200)), row('Gap', num(o, 'gap', 0, 400)),
+  I.append(h('h2', {}, 'Look')); linkStylePicker(I);
+  I.append(row('Hover colour', color(P.linkStyle, 'accent', texChanged)), row('Height', num(o, 'h', 14, 200)), row('Gap', num(o, 'gap', 0, 400)),
     row('Centre X', h('div', { class: 'inl' }, num(o, 'cx', -400, 2000), center(o))), row('Centre Y', num(o, 'cy', 0, 900)));
 }
 

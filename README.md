@@ -7,6 +7,7 @@ Edit the **JANTAC_UI** main menu and pause menu for Arma 3, then build `jantac_u
 ## What you can change
 
 - **Main menu:** crest, title, tagline, the DEPLOY button (server, port, colour), link buttons, the top bar, and which other mods' logos to hide
+- **Button styles:** DEPLOY in JANTAC (the original slanted look), Solid, Pill, Tonal or Block, and links in JANTAC, Arrow, Pill or Plate. Five ready-made looks (JANTAC, Field, Night ops, Desert, Steel) set the styles and colours together. Every style keeps the same click area in Arma.
 - **Backgrounds:** add screenshots. The editor applies the JANFU grade, crops them to 16:9 and sizes them for Arma. You can reorder them, remove them, or keep one ungraded.
 - **Pause menu:** your additions to the Escape menu
 - **Music & sound:** menu music (OGG, MP3, WAV, FLAC or M4A, converted to Ogg Vorbis), plus the quiet menu scene and backdrop
