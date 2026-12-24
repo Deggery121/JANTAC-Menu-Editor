@@ -140,8 +140,9 @@ function refreshStage() {
   const bg = P.backgrounds[P.preview.bg] || P.backgrounds[0];
   if (bg) S.append(h('img', { class: 'bgimg', src: bgThumbUrl(bg, true) }));
   else S.append(h('div', { class: 'bgimg', style: { background: 'linear-gradient(#5d7a99,#24303d)' } }));
+  drawOverlay(S, which);   // under the pause menu's dim layer, same order as in Arma
   if (which === 'pause' && P.pause.enabled && P.pause.dim > 0) S.append(h('div', { class: 'fixed', style: { inset: '0', background: `rgba(0,0,0,${P.pause.dim})` } }));
-  drawLayers(S, which);
+  drawScanlines(S, which);
   if (which === 'main') drawMainChrome(S); else drawPauseChrome(S);
   if (which === 'pause' && !P.pause.enabled) { S.append(h('div', { class: 'fixed', style: { inset: '0', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '30px', color: '#fff', background: 'rgba(0,0,0,.35)' } }, 'Pause menu additions are switched off')); return; }
   const lay = Gen.layout(P, which, linkFr());
@@ -202,13 +203,17 @@ function rsGet() { P.pause.restyle = Object.assign({}, RS_DEF, P.pause.restyle |
 let pauseOptsOpen = false;   // preview only: show the Options list open
 
 // optional overlay picture (left edge, full height) and scanlines, under the menu's own controls
-function drawLayers(S, which) {
+function drawOverlay(S, which) {
   const o = P.overlay || {};
   if (o.image && o[which]) {
-    const w = 900 * (o.aspect || 0.6), f = Math.max(0, Math.min(1, o.fade || 0));
+    const b = Gen.overlayBox(o), f = Math.max(0, Math.min(1, o.fade || 0));
     const mask = f > 0 ? `linear-gradient(90deg, #000 ${Math.round((1 - f) * 100)}%, transparent 100%)` : 'none';
-    S.append(h('img', { class: 'fixed', src: purl(o.image), alt: '', style: { left: 0, top: 0, width: w + 'px', height: '900px', maxWidth: 'none', opacity: o.opacity ?? 0.9, webkitMaskImage: mask, maskImage: mask, pointerEvents: 'none' } }));
+    S.append(h('div', { class: 'fixed', style: { left: 0, top: 0, width: b.w + 'px', height: '900px', overflow: 'hidden', opacity: o.opacity ?? 0.9, webkitMaskImage: mask, maskImage: mask, pointerEvents: 'none' } },
+      h('img', { src: purl(o.image), alt: '', style: { position: 'absolute', left: -b.from * b.full + 'px', top: 0, width: b.full + 'px', height: '900px', maxWidth: 'none' } })));
   }
+}
+function drawScanlines(S, which) {
+  const o = P.overlay || {};
   if (o.scan && o[which === 'main' ? 'scanMain' : 'scanPause']) S.append(h('div', { class: 'fixed', style: { inset: 0, background: 'repeating-linear-gradient(0deg, #000 0 2px, transparent 2px 4px)', opacity: o.scanOpacity ?? 0.3, pointerEvents: 'none' } }));
 }
 
@@ -384,8 +389,9 @@ function applyPreset(p) {
   P.main.topBar.color = p.bar;
   for (const m of [P.main, P.pause]) { m.title.color = p.title; m.tagline.color = p.tag; }
   Object.assign(rsGet(), p.pause, { color: p.pauseColor });
-  // a preset only switches the scanlines on or off; an overlay picture is the user's and stays as it is
+  // presets bring their own overlay (or none), but never replace a picture the user imported
   P.overlay = Object.assign({}, Gen.defaultProject().overlay, P.overlay || {}, { scan: !!p.scan });
+  if (!P.overlay.image || builtinOverlay(P.overlay)) setOverlay(p.overlay || '');
   texChanged(); buildInspector(); toast('Applied the ' + p.name + ' look. Undo puts it back.');
 }
 // small preview of a pause-button style: RESTART at rest and CONTINUE hovered, labelled the way Arma draws them
@@ -411,21 +417,28 @@ function pauseStylePicker(I, rs) {
     rs.heading === 'retro' ? 'Drawn as a picture in place of Arma\'s title, so it always reads in English.' : null));
   if (rs.heading === 'retro') I.append(row('Script line', text(rs, 'headTop', { on: () => { changed(); refreshStage(); } })), row('Bold line', text(rs, 'headBottom', { upper: true, on: () => { changed(); refreshStage(); } })));
 }
-// the optional overlay (the user's own picture) and the scanline layer
+// the optional overlay (built-in or the user's own picture) and the scanline layer
+const builtinOverlay = (o) => Gen.OVERLAYS.find(b => b.image === o.image);
+function setOverlay(id) {   // '' = none, 'custom' = the imported picture, else a built-in id
+  const o = P.overlay, b = id === 'custom' ? o.custom : Gen.OVERLAYS.find(v => v.id === id);
+  if (!b) { o.image = ''; return; }
+  for (const k of ['image', 'aspect', 'trim', 'shift', 'opacity', 'fade']) o[k] = b[k];
+}
 function overlaySettings(I) {
   const o = P.overlay = Object.assign({}, Gen.defaultProject().overlay, P.overlay || {});
-  const upd = () => { changed(); refreshStage(); };
-  I.append(h('h2', {}, 'Overlay'));
-  if (!o.image) {
-    I.append(h('div', { class: 'inl', style: { display: 'flex', gap: '8px' } }, h('button', { onclick: () => guard(importOverlay) }, 'Import picture…')),
-      h('div', { class: 'hint' }, 'Optional. A picture down the left edge of the screen, full height, behind the menu. A PNG with a see-through background works best; the right edge fades into the scene.'));
-  } else {
-    I.append(h('div', { class: 'inl', style: { display: 'flex', gap: '8px', alignItems: 'center' } },
-      h('img', { src: purl(o.image), alt: '', style: { height: '56px', maxWidth: '90px', objectFit: 'contain', background: '#0b0d12', borderRadius: '4px' } }),
-      h('button', { class: 'small', onclick: () => guard(importOverlay) }, 'Replace…'),
-      h('button', { class: 'small danger', onclick: () => { o.image = ''; changed({ now: true }); refreshStage(); buildInspector(); } }, 'Remove')));
+  // projects from before built-in overlays: remember their imported picture
+  if (o.image && !builtinOverlay(o) && !o.custom) o.custom = { image: o.image, aspect: o.aspect, trim: o.trim, shift: o.shift, opacity: o.opacity, fade: o.fade };
+  const upd = () => { if (o.custom && o.image === o.custom.image) for (const k of ['shift', 'opacity', 'fade']) o.custom[k] = o[k]; changed(); refreshStage(); };
+  const cur = !o.image ? '' : (builtinOverlay(o) || { id: 'custom' }).id;
+  const pick = (id) => { setOverlay(id); changed({ now: true }); refreshStage(); buildInspector(); };
+  const tile = (id, name, img) => h('button', { class: 'styletile' + (id === cur ? ' on' : ''), 'aria-pressed': id === cur ? 'true' : 'false', onclick: () => pick(id) },
+    h('span', { class: 'swell ovl' }, img ? h('img', { src: purl(img), alt: '' }) : null), h('span', { class: 'nm' }, name));
+  I.append(h('h2', {}, 'Overlay'), h('div', { class: 'styletiles' }, tile('', 'None'), Gen.OVERLAYS.map(b => tile(b.id, b.name, b.image)), o.custom ? tile('custom', 'Your picture', o.custom.image) : null),
+    h('div', { class: 'inl', style: { display: 'flex', gap: '8px', margin: '4px 0' } }, h('button', { class: 'small', onclick: () => guard(importOverlay) }, o.custom ? 'Replace your picture…' : 'Import picture…')),
+    h('div', { class: 'hint' }, 'Optional. Sits above the background and under the buttons, starting at the left edge, full height. Your own picture works best as a PNG with a see-through background.'));
+  if (o.image) {
     const slide = (key, min, max, step) => { const s = h('input', { type: 'range', min, max, step, value: o[key] }); s.addEventListener('input', () => { o[key] = parseFloat(s.value); upd(); }); return s; };
-    I.append(row('Strength', slide('opacity', 0.1, 1, 0.05)), row('Fade right edge', slide('fade', 0, 1, 0.05)),
+    I.append(row('Strength', slide('opacity', 0.1, 1, 0.05)), row('Move left', slide('shift', 0, 0.6, 0.01), 'Slides the picture off the left edge so less of the screen is covered.'), row('Fade right edge', slide('fade', 0, 1, 0.05)),
       h('div', { style: { display: 'flex', gap: '16px' } }, check(o, 'main', 'Main menu', upd), check(o, 'pause', 'Pause menu', upd)));
   }
   I.append(check(o, 'scan', 'Scanlines over the whole screen', () => { upd(); buildInspector(); }));
@@ -444,7 +457,12 @@ async function importOverlay() {
   const png = await new Promise(r => c.toBlob(r, 'image/png'));
   await api.writeAsset(DIR, 'assets/overlay.png', new Uint8Array(await png.arrayBuffer()));
   const o = P.overlay = Object.assign({}, Gen.defaultProject().overlay, P.overlay || {});
-  o.image = 'assets/overlay.png'; o.aspect = Math.max(0.15, Math.min(2.5, bmp.width / bmp.height));
+  // where the picture stops being see-through on the right: that empty part is left out of the texture
+  const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let last = 0;
+  for (let y = 0; y < c.height; y++) for (let x = c.width - 1; x > last; x--) if (d[(y * c.width + x) * 4 + 3] >= 24) { last = x; break; }
+  const trim = Math.max(0.1, Math.min(1, (last + 4) / c.width));
+  o.custom = { image: 'assets/overlay.png', aspect: Math.max(0.15, Math.min(2.5, bmp.width / bmp.height)), trim, shift: 0, opacity: 0.9, fade: trim < 0.99 ? 0 : 0.55 };
+  setOverlay('custom');
   changed({ now: true }); refreshStage(); buildInspector(); toast('Overlay added');
 }
 function presetPicker(I) {
@@ -860,8 +878,8 @@ async function build() {
     if (pauseOnB && rs.on && rs.heading === 'retro') { themeFontsReady = true; headTex.key = ''; const hd = ensureHeadTex(); add('data/ui/heading.paa', Core.writePAA(await canvasRgba(hd.canvas), 1024, 512)); logLine('✓ Pause heading picture'); }
     if (ov.image && (ov.main || ov.pause)) {
       const bmp = await createImageBitmap(new Blob([await api.readAsset(DIR, ov.image)]));
-      const W = 1024, H = Math.min(2048, Math.max(256, Math.pow(2, Math.round(Math.log2(W / (ov.aspect || 0.6))))));
-      const c = new OffscreenCanvas(W, H), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(bmp, 0, 0, W, H);
+      const b = Gen.overlayBox(ov), H = 1024, W = Math.min(2048, Math.max(256, Math.pow(2, Math.round(Math.log2(H * b.w / 900)))));
+      const c = new OffscreenCanvas(W, H), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(bmp, b.from * bmp.width, 0, (b.to - b.from) * bmp.width, bmp.height, 0, 0, W, H);
       const f = Math.max(0, Math.min(1, ov.fade || 0));
       if (f > 0) { const g = x.createLinearGradient(W * (1 - f), 0, W, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,1)'); x.globalCompositeOperation = 'destination-out'; x.fillStyle = g; x.fillRect(0, 0, W, H); }
       add('data/overlay.paa', Core.writePAA(x.getImageData(0, 0, W, H).data, W, H)); logLine('✓ Overlay picture');
