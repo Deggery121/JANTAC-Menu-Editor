@@ -284,7 +284,7 @@ function drawPauseThemed(S, rs) {
     const hh2 = sub ? rs.subH : rs.h, centre = th.align === 'center';
     col.append(h('div', { style: { position: 'relative', height: hh2 + 'px', marginBottom: rs.gap + 'px', marginLeft: sub ? rs.indent + 'px' : 0, backgroundImage: `url(${set[k][st].url})`, backgroundSize: '100% 100%',
       display: 'flex', alignItems: 'center', justifyContent: centre ? 'center' : 'flex-start', paddingLeft: centre ? 0 : th.left + 'px', boxSizing: 'border-box',
-      font: `${th.font === 'PuristaBold' ? 700 : 600} ${sub ? rs.subFont : rs.font}px Barlow`, letterSpacing: '.03em', color: ink, opacity: st === 'off' ? 0.45 : 1 } }, t));
+      font: `${th.font === 'PuristaBold' ? 700 : 600} ${sub ? rs.subFont : rs.font}px Barlow`, letterSpacing: '.03em', color: ink } }, h('span', { style: { opacity: st === 'off' ? 0.45 : 1 } }, t)));   // the off texture is already faded
   });
   S.append(col);
   S.append(h('div', { class: 'fixed', style: { left: (rs.x + rs.w + 20) + 'px', top: '18px', width: '792px', height: '774px', border: '1px dashed rgba(255,255,255,.35)', color: 'rgba(255,255,255,.5)', font: '500 13px Barlow', padding: '6px 8px', boxSizing: 'border-box', pointerEvents: 'none' } }, 'Debug console (when shown)'));

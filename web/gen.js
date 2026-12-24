@@ -380,7 +380,8 @@ call _tick;`);
   const HEAD_H = 150;   // picture heading: 300 x 150 design px above the title row
   // overlays that ship with the editor (picked per project; none is on by default)
   const OVERLAYS = [
-    { id: 'flag', name: 'American flag', image: 'assets/overlays/american_flag.webp', aspect: 1672 / 941, trim: 0.762, shift: 0.2, opacity: 1, fade: 0 }
+    { id: 'flag', name: 'American flag', image: 'assets/overlays/american_flag.webp', aspect: 1672 / 941, trim: 0.762, shift: 0.2, opacity: 1, fade: 0 },
+    { id: 'vietnam', name: 'Vietnam', image: 'assets/overlays/vietnam.webp', aspect: 1672 / 941, trim: 0.49, shift: 0, opacity: 1, fade: 0 }
   ];
   // The part of the picture that is used: from shift (cut off the left) to trim (where its empty right side starts).
   // The full picture is as tall as the screen; w is the used part's width in design px.
