@@ -43,7 +43,7 @@ async function guard(fn) { try { return await fn(); } catch (e) { console.error(
 function migrate(p) {
   const d = Gen.defaultProject();
   const fill = (a, b) => { for (const k in b) { if (a[k] === undefined) a[k] = clone(b[k]); else if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && typeof a[k] === 'object') fill(a[k], b[k]); } };
-  fill(p, d); migrateOverlay(p.overlay); return p;
+  fill(p, d); migrateOverlay(p.overlay); p.pause.heading = Gen.headingData(p); return p;
 }
 function loadProject(r) {
   if (!r) return;
@@ -234,7 +234,9 @@ function ensurePauseTex() {
   pauseTex.key = key; pauseTex.set = set; return set;
 }
 function ensureHeadTex() {
-  const d = Gen.headingOf(P); if (!d.pic || !themeFontsReady) return null;
+  const d = Gen.headingOf(P); if (!d.pic) return null;
+  if (d.image) return { url: purl(d.image) };
+  if (!themeFontsReady) return null;
   const key = JSON.stringify([d.style, d.top, d.bottom, d.fill, d.edge, d.accent]);
   if (headTex.key !== key) { headTex.canvas = Buttons.heading(d.style, d); headTex.url = headTex.canvas.toDataURL(); headTex.key = key; }
   return headTex;
@@ -243,7 +245,7 @@ function headGet() { const d = Gen.headingData(P); return P.pause.heading = Obje
 // the heading picture on the stage; on the Game Paused tab it can be dragged
 function drawHeadPic(S, rs, y) {
   const d = Gen.headingOf(P), head = ensureHeadTex(); if (!head) return;
-  const el = h('img', { class: 'fixed', src: head.url, alt: 'Game Paused heading', draggable: 'false', style: { left: (rs.x - 8 + d.dx) + 'px', top: (y - d.h + 6 + d.dy) + 'px', width: d.h * 2 + 'px', height: d.h + 'px', maxWidth: 'none', zIndex: 1 } });
+  const el = h('img', { class: 'fixed', src: head.url, alt: 'Game Paused heading', draggable: 'false', style: { left: (rs.x - 8 + d.dx) + 'px', top: (y - d.h + 6 + d.dy) + 'px', width: d.h * d.aspect + 'px', height: d.h + 'px', maxWidth: 'none', zIndex: 1 } });
   if (tab === 'heading') {
     Object.assign(el.style, { pointerEvents: 'auto', cursor: 'move', outline: '1px dashed rgba(125,155,255,.8)' });
     el.addEventListener('pointerdown', (e) => {
@@ -293,7 +295,7 @@ function drawPauseThemed(S, rs) {
   const y = Math.min(rs.y, Math.max(40 + hh, 860 - total));
   const col = h('div', { class: 'fixed', style: { left: rs.x + 'px', top: y + 'px', width: rs.w + 'px' } });
   col.append(h('div', { style: { height: '30px', marginBottom: '8px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' } },
-    h('span', { style: { font: '700 24px Barlow', letterSpacing: '.03em', color: hd.textColor || th.title, visibility: hh ? 'hidden' : 'visible' } }, 'GAME PAUSED'),
+    h('span', { style: { font: '700 24px Barlow', letterSpacing: '.03em', color: hd.textColor || '#fff', visibility: hh ? 'hidden' : 'visible' } }, 'GAME PAUSED'),
     h('span', { style: { font: '500 18px Barlow', color: th.name, opacity: 0.85 } }, 'Player Name')));
   rows.forEach(([t, sub], i) => {
     const k = sub ? 'sub' : PAUSE_ROW_KEY[t], st = i === 0 ? 'hot' : t === 'SAVE' ? 'off' : 'normal', ink = th[k] || th.def;
@@ -434,32 +436,35 @@ function pauseStylePicker(I, rs) {
 }
 // ---- Game Paused tab: the pause heading, independent of the button look and the presets
 function headingThumb(id) {
+  const pic = Gen.HEAD_PICS.find(p => p.id === id); if (pic) { const u = purl(pic.image); return { n: u, h: u }; }
   return thumb('hd|' + id, () => {
     let c;
     if (Buttons.HEAD_COLORS[id]) c = Buttons.heading(id, { top: 'Game', bottom: 'PAUSED' });
-    else { c = h('canvas', { width: 600, height: 300 }); const x = c.getContext('2d'); x.font = '700 58px Barlow'; x.fillStyle = '#fff'; x.textAlign = 'center'; x.fillText(id === 'auto' ? 'AUTO' : 'GAME PAUSED', 300, 170); }
+    else { c = h('canvas', { width: 600, height: 300 }); const x = c.getContext('2d'); x.font = '700 58px Barlow'; x.fillStyle = '#fff'; x.textAlign = 'center'; x.fillText('GAME PAUSED', 300, 170); }
     const u = c.toDataURL(); return { n: u, h: u };
   });
 }
+const headSize = (mode) => (Gen.HEAD_PICS.find(p => p.id === mode) || { size: 150 }).size;   // the size a style starts at
 function headingSettings(I) {
   const o = headGet(), rs = rsGet(), d = Gen.headingOf(P), base = Buttons.HEAD_COLORS[d.style];
   const upd = () => { changed(); refreshStage(); }, again = () => { changed({ now: true }); refreshStage(); buildInspector(); };
   I.append(h('h2', {}, 'Game Paused heading'));
   if (!rs.on) { I.append(h('div', { class: 'hint' }, 'This needs the restyled pause buttons. They are switched off at the moment.'), h('button', { class: 'small', onclick: () => { rs.on = true; again(); } }, 'Turn on restyled buttons')); return; }
-  I.append(styleTiles(Buttons.HEADINGS, o.mode, headingThumb, (id) => { o.mode = id; o.fill = o.edge = o.accent = ''; again(); }),
-    h('div', { class: 'hint' }, 'Works with any button look. Presets never change what you set here. Match theme uses the retro script with the Retro signs buttons and Arma\'s own text with the rest.'));
+  const choose = (id) => { if (o.size === headSize(o.mode)) o.size = headSize(id); o.mode = id; o.fill = o.edge = o.accent = ''; again(); };
+  const pics = styleTiles(Gen.HEAD_PICS.map(p => [p.id, p.name, p.name]), o.mode, headingThumb, choose); pics.classList.add('headpics');
+  I.append(h('div', { class: 'hint' }, 'Pick any heading for any theme. Themes, presets and button looks never change it.'), pics,
+    h('h2', {}, 'Your own words'), styleTiles(Buttons.HEADINGS, o.mode, headingThumb, choose));
   const pick = (key, def) => { const i = h('input', { type: 'color', value: o[key] || def }); i.addEventListener('input', () => { o[key] = i.value; upd(); }); return i; };
   const reset = (keys) => h('button', { class: 'small', onclick: () => { for (const k of keys) o[k] = ''; again(); } }, 'Reset colours');
   if (!d.pic) {
-    const th = Gen.PAUSE_TEXT[rs.style];
-    I.append(h('h2', {}, 'Colour'), row('Letters', pick('textColor', (th && th.title) || '#ffffff')), reset(['textColor']), h('div', { class: 'hint' }, 'Arma writes these words itself, in the player\'s language. Pick a picture style to use your own words.'));
+    I.append(h('h2', {}, 'Colour'), row('Letters', pick('textColor', '#ffffff')), reset(['textColor']), h('div', { class: 'hint' }, 'Arma writes these words itself, in the player\'s language. The other styles under Your own words let you type your own.'));
     return;
   }
   const slide = (key, min, max, step) => { const s = h('input', { type: 'range', min, max, step, value: o[key] }); s.addEventListener('input', () => { o[key] = parseFloat(s.value); upd(); }); return s; };
-  I.append(h('h2', {}, 'Words'), row('Top line', text(o, 'top', { on: upd })), row('Bottom line', text(o, 'bottom', { upper: true, on: upd }), 'Leave a line empty to drop it. Pictures read the same in every game language.'),
-    h('h2', {}, 'Colours'), row('Letters', pick('fill', base[0])), row('Outline', pick('edge', base[1])), row(({ retro: 'Sparkle', stencil: 'Stripe', terminal: 'Cursor', stamp: 'Frame' })[d.style], pick('accent', base[2])), reset(['fill', 'edge', 'accent']),
-    h('h2', {}, 'Size and position'), row('Size', slide('size', 80, 220, 2)), row('Left / right', slide('dx', -100, 700, 2)), row('Up / down', slide('dy', -250, 150, 2), 'Or drag the heading in the preview.'),
-    h('button', { class: 'small', onclick: () => { o.size = 150; o.dx = o.dy = 0; again(); } }, 'Reset size and position'));
+  if (!d.image) I.append(h('h2', {}, 'Words'), row('Top line', text(o, 'top', { on: upd })), row('Bottom line', text(o, 'bottom', { upper: true, on: upd }), 'Leave a line empty to drop it. Pictures read the same in every game language.'),
+    h('h2', {}, 'Colours'), row('Letters', pick('fill', base[0])), row('Outline', pick('edge', base[1])), row(({ retro: 'Sparkle', stencil: 'Stripe', terminal: 'Cursor', stamp: 'Frame' })[d.style], pick('accent', base[2])), reset(['fill', 'edge', 'accent']));
+  I.append(h('h2', {}, 'Size and position'), row('Size', slide('size', 80, 320, 2)), row('Left / right', slide('dx', -100, 700, 2)), row('Up / down', slide('dy', -250, 150, 2), 'Or drag the heading in the preview.'),
+    h('button', { class: 'small', onclick: () => { o.size = headSize(o.mode); o.dx = o.dy = 0; again(); } }, 'Reset size and position'));
 }
 // the optional overlay (built-in or the user's own picture) and the scanline layer
 // overlays that were replaced or dropped, so projects that used one still open with a picture that exists
@@ -933,7 +938,10 @@ async function build() {
       for (const k of Gen.PAUSE_KEYS) for (const [st, suf] of [['normal', ''], ['hot', '_hot'], ['off', '_off']]) add(`data/ui/pause_${k}${suf}.paa`, Core.writePAA(await canvasRgba(set[k][st].canvas), 1024, 128));
       logLine('✓ Pause button textures (' + rs.style + ')');
     }
-    if (pauseOnB && Gen.headingOf(P).pic) { themeFontsReady = true; headTex.key = ''; const hd = ensureHeadTex(); add('data/ui/heading.paa', Core.writePAA(await canvasRgba(hd.canvas), 1024, 512)); logLine('✓ Pause heading picture'); }
+    if (pauseOnB && Gen.headingOf(P).pic) { themeFontsReady = true; headTex.key = ''; const hd = Gen.headingOf(P), W = 1024, H = hd.aspect > 4 ? 256 : 512; let c;
+      if (hd.image) { c = h('canvas', { width: W, height: H }); const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(await createImageBitmap(new Blob([await api.readAsset(DIR, hd.image)])), 0, 0, W, H); }
+      else c = ensureHeadTex().canvas;
+      add('data/ui/heading.paa', Core.writePAA(await canvasRgba(c), W, H)); logLine('✓ Pause heading picture'); }
     if (ov.image && (ov.main || ov.pause)) {
       const bmp = await createImageBitmap(new Blob([await api.readAsset(DIR, ov.image)]));
       const b = Gen.overlayBox(ov), H = 1024, W = Math.min(2048, Math.max(256, Math.pow(2, Math.round(Math.log2(H * b.w / 900)))));
