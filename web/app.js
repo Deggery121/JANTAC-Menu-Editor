@@ -482,6 +482,7 @@ function setOverlay(id) {   // '' = none, 'custom' = the imported picture, else 
   if (!b) { o.image = ''; return; }
   for (const k of ['image', 'aspect', 'trim', 'shift', 'opacity', 'fade']) o[k] = b[k];
 }
+let ovOpen = null;   // which overlay sections are open; the first look opens the one in use
 function overlaySettings(I) {
   const o = P.overlay = Object.assign({}, Gen.defaultProject().overlay, P.overlay || {});
   // projects from before built-in overlays: remember their imported picture
@@ -495,7 +496,13 @@ function overlaySettings(I) {
   };
   const tile = (id, name, img) => h('button', { class: 'styletile' + (id === cur ? ' on' : ''), 'aria-pressed': id === cur ? 'true' : 'false', onclick: () => pick(id) },
     h('span', { class: 'swell ovl' }, img ? h('img', { src: purl(img), alt: '' }) : null), h('span', { class: 'nm' }, name));
-  I.append(h('h2', {}, 'Overlay'), h('div', { class: 'styletiles' }, tile('', 'None'), Gen.OVERLAYS.map(b => tile(b.id, b.name, b.image)), o.custom ? tile('custom', 'Your picture', o.custom.image) : null),
+  if (!ovOpen) ovOpen = new Set(['country', (builtinOverlay(o) || {}).group]);
+  const section = (g, title, list) => {
+    const used = list.find(b => b.id === cur), d = h('details', { class: 'ovgroup' }, h('summary', {}, title, h('span', {}, used ? used.name : String(list.length))), h('div', { class: 'styletiles' }, list.map(b => tile(b.id, b.name, b.image))));
+    d.open = ovOpen.has(g); d.addEventListener('toggle', () => { d.open ? ovOpen.add(g) : ovOpen.delete(g); }); return d;
+  };
+  I.append(h('h2', {}, 'Overlay'), h('div', { class: 'styletiles' }, tile('', 'None'), o.custom ? tile('custom', 'Your picture', o.custom.image) : null),
+    ...Gen.OVERLAY_GROUPS.map(([g, title]) => section(g, title, Gen.OVERLAYS.filter(b => b.group === g))),
     h('div', { class: 'inl', style: { display: 'flex', gap: '8px', margin: '4px 0' } }, h('button', { class: 'small', onclick: () => guard(importOverlay) }, o.custom ? 'Replace your picture…' : 'Import picture…')),
     h('div', { class: 'hint' }, 'Optional. Sits above the background and under the buttons, starting at the left edge, full height. Your own picture works best as a PNG with a see-through background.'));
   if (o.image) {

@@ -474,16 +474,23 @@ ${menuLines(P, look, 1)}
     return Object.assign(d, { style, image: pic ? pic.image : '', aspect, pic: style !== 'text', h: style !== 'text' ? Math.round(d.size * 2 / aspect) : 0 });
   }
   // overlays that ship with the editor (picked per project; none is on by default)
+  const OVERLAY_GROUPS = [['country', 'Country flags'], ['arma', 'Arma 3 flags'], ['other', 'Other']];
   const OVERLAYS = [
-    { id: 'flag', name: 'American flag', image: 'assets/overlays/american_flag.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 0.5, fade: 0 },
-    { id: 'vietnam', name: 'Vietnam', image: 'assets/overlays/vietnam.webp', aspect: 1672 / 941, trim: 0.49, shift: 0, opacity: 0.5, fade: 0 },
-    { id: 'nato', name: 'NATO', image: 'assets/overlays/a3_nato.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 0.5, fade: 0 },
-    { id: 'csat', name: 'CSAT', image: 'assets/overlays/a3_csat.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 0.5, fade: 0 },
-    { id: 'fia', name: 'FIA', image: 'assets/overlays/a3_fia.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 0.5, fade: 0 },
-    { id: 'aaf', name: 'AAF', image: 'assets/overlays/a3_aaf.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 0.5, fade: 0 },
-    { id: 'ctrg', name: 'CTRG', image: 'assets/overlays/a3_ctrg.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 0.5, fade: 0 },
-    { id: 'livonia', name: 'Livonia', image: 'assets/overlays/a3_livonia.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 0.5, fade: 0 },
-    { id: 'coldwar', name: 'Cold War', image: 'assets/overlays/cold_war.webp', aspect: 1344 / 756, trim: 0.497, shift: 0, opacity: 0.5, fade: 0 }
+    { group: 'country', id: 'flag', name: 'United States', image: 'assets/overlays/american_flag.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 0.5, fade: 0 },
+    { group: 'country', id: 'canada', name: 'Canada', image: 'assets/overlays/flag_canada.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 0.5, fade: 0 },
+    { group: 'country', id: 'uk', name: 'United Kingdom', image: 'assets/overlays/flag_uk.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 0.5, fade: 0 },
+    { group: 'country', id: 'australia', name: 'Australia', image: 'assets/overlays/flag_australia.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 0.5, fade: 0 },
+    { group: 'country', id: 'germany', name: 'Germany', image: 'assets/overlays/flag_germany.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 0.5, fade: 0 },
+    { group: 'country', id: 'russia', name: 'Russia', image: 'assets/overlays/flag_russia.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 0.5, fade: 0 },
+    { group: 'country', id: 'china', name: 'China', image: 'assets/overlays/flag_china.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 0.5, fade: 0 },
+    { group: 'arma', id: 'nato', name: 'NATO', image: 'assets/overlays/a3_nato.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 0.5, fade: 0 },
+    { group: 'arma', id: 'csat', name: 'CSAT', image: 'assets/overlays/a3_csat.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 0.5, fade: 0 },
+    { group: 'arma', id: 'fia', name: 'FIA', image: 'assets/overlays/a3_fia.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 0.5, fade: 0 },
+    { group: 'arma', id: 'aaf', name: 'AAF', image: 'assets/overlays/a3_aaf.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 0.5, fade: 0 },
+    { group: 'arma', id: 'ctrg', name: 'CTRG', image: 'assets/overlays/a3_ctrg.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 0.5, fade: 0 },
+    { group: 'arma', id: 'livonia', name: 'Livonia', image: 'assets/overlays/a3_livonia.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 0.5, fade: 0 },
+    { group: 'other', id: 'vietnam', name: 'Vietnam', image: 'assets/overlays/vietnam.webp', aspect: 1672 / 941, trim: 0.49, shift: 0, opacity: 0.5, fade: 0 },
+    { group: 'other', id: 'coldwar', name: 'Cold War', image: 'assets/overlays/cold_war.webp', aspect: 1344 / 756, trim: 0.497, shift: 0, opacity: 0.5, fade: 0 }
   ];
   // The part of the picture that is used: from shift (cut off the left) to trim (where its empty right side starts).
   // The full picture is as tall as the screen; w is the used part's width in design px.
@@ -1104,6 +1111,6 @@ _display displayAddEventHandler ["KeyDown", {
   }
 
   const Gen = { DESIGN_W, DESIGN_H, defaultProject, layout, genConfig, genMenu, genPause, genMusicStop, genSceneScript, genSceneMission, genSceneInit, sceneWorlds, sceneOn, cfgPause, cfgBackdrop, check, slug,
-    SCREENS, BACKDROP_DISPLAYS, MENU_THEMES, menusOf, matchedLook, PAUSE_TEXT, PAUSE_KEYS, PAUSE_LABELS, headingData, headingOf, HEAD_PICS, textured, rsOf, overlayOn, scanOn, overlayBox, OVERLAYS };
+    SCREENS, BACKDROP_DISPLAYS, MENU_THEMES, menusOf, matchedLook, PAUSE_TEXT, PAUSE_KEYS, PAUSE_LABELS, headingData, headingOf, HEAD_PICS, textured, rsOf, overlayOn, scanOn, overlayBox, OVERLAYS, OVERLAY_GROUPS };
   if (typeof module !== 'undefined' && module.exports) module.exports = Gen; else root.Gen = Gen;
 })(typeof window !== 'undefined' ? window : globalThis);
