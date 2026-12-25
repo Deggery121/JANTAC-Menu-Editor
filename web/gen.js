@@ -377,17 +377,28 @@ call _tick;`);
     vietnam: { def: '#1f2414', abort: '#f2e6c8', left: 14, align: 'left', title: '#e9dcb4', name: '#e9dcb4', font: 'PuristaBold' }
   };
   const textured = (r) => r.on && r.style && r.style !== 'flat' && PAUSE_TEXT[r.style];
-  // The GAME PAUSED heading has its own settings (P.pause.heading), separate from the button look and presets.
-  // mode: 'auto' (match the theme), 'text' (Arma's own title) or a picture style. Pictures are twice as wide as tall.
-  const HEAD_DEFAULT = { mode: 'auto', top: 'Game', bottom: 'PAUSED', fill: '', edge: '', accent: '', textColor: '', size: 150, dx: 0, dy: 0 };
+  // The GAME PAUSED heading has its own settings (P.pause.heading). Nothing about it follows the theme.
+  // mode: 'text' (Arma's own title), a drawn style with the user's words, or one of HEAD_PICS.
+  const HEAD_DEFAULT = { mode: 'text', top: 'Game', bottom: 'PAUSED', fill: '', edge: '', accent: '', textColor: '', size: 150, dx: 0, dy: 0, own: true };
+  // finished heading pictures that ship with the editor; aspect = width / height, size = half the width in design px
+  const HEAD_PICS = [
+    ['script_stacked', 'Diner script', 657 / 252, 170], ['script_line', 'Diner script, one line', 929 / 169, 200], ['red_stars', 'Red stars', 1072 / 484, 170],
+    ['stencil_stars', 'Stencil and stars', 937 / 95, 200], ['stencil_drips', 'Dripping stencil', 868 / 126, 200], ['sprayed', 'Sprayed stencil', 798 / 145, 190],
+    ['war_paint', 'War paint', 785 / 151, 190], ['night_vision', 'Night vision', 966 / 175, 200], ['pixel_terminal', 'Pixel terminal', 892 / 111, 200]
+  ].map(([id, name, aspect, size]) => ({ id, name, aspect, size, image: 'assets/headings/' + id + '.webp' }));
   function headingData(P) {
-    const own = P.pause.heading; if (own) return Object.assign({}, HEAD_DEFAULT, own);
-    const r = P.pause.restyle || {};   // projects from before the heading had its own tab
-    return Object.assign({}, HEAD_DEFAULT, r.headTop != null ? { top: r.headTop } : {}, r.headBottom != null ? { bottom: r.headBottom } : {}, r.heading === 'retro' && r.style !== 'retro' ? { mode: 'retro' } : {});
+    const saved = P.pause.heading;
+    if (saved && saved.own) return Object.assign({}, HEAD_DEFAULT, saved);
+    // projects from when the heading followed the theme: keep what they looked like, as the heading's own settings
+    const r = rsOf(P), old = P.pause.restyle || {}, th = textured(r), d = Object.assign({}, HEAD_DEFAULT, { mode: 'auto' },
+      saved || Object.assign({}, old.headTop != null ? { top: old.headTop } : {}, old.headBottom != null ? { bottom: old.headBottom } : {}, old.heading === 'retro' ? { mode: 'retro' } : {}));
+    if (d.mode === 'auto') d.mode = r.style === 'retro' ? 'retro' : 'text';
+    if (!d.textColor && th) d.textColor = th.title;
+    d.own = true; return d;
   }
   function headingOf(P) {
-    const d = headingData(P), r = rsOf(P), style = !r.on ? 'text' : d.mode === 'auto' ? (r.style === 'retro' ? 'retro' : 'text') : d.mode;
-    return Object.assign(d, { style, pic: style !== 'text', h: style !== 'text' ? d.size : 0 });
+    const d = headingData(P), pic = HEAD_PICS.find(p => p.id === d.mode), style = rsOf(P).on ? d.mode : 'text', aspect = pic ? pic.aspect : 2;
+    return Object.assign(d, { style, image: pic ? pic.image : '', aspect, pic: style !== 'text', h: style !== 'text' ? Math.round(d.size * 2 / aspect) : 0 });
   }
   // overlays that ship with the editor (picked per project; none is on by default)
   const OVERLAYS = [
@@ -462,7 +473,7 @@ class ${disp}: RscStandardDisplay
       L.push(`	};`);
       if (rs) {
         const r = rsOf(P), bg = `{0, 0, 0, ${n(r.opacity)}}`, hot = cfgColor(r.color, 0.92), th = textured(r);
-        const hd = headingOf(P), titleCol = hd.pic ? '{0, 0, 0, 0}' : hd.textColor ? cfgColor(hd.textColor) : th ? cfgColor(th.title) : '{1, 1, 1, 1}';
+        const hd = headingOf(P), titleCol = hd.pic ? '{0, 0, 0, 0}' : hd.textColor ? cfgColor(hd.textColor) : '{1, 1, 1, 1}';
         const nameCol = th ? cfgColor(th.name, 0.85) : '{1, 1, 1, 0.6}';
         L.push(`	class controls
 	{
@@ -574,9 +585,9 @@ uiNamespace setVariable ["JANFU_pLayout", {
         _c ctrlSetPosition [_px call _rx, _py call _ry, _pw * _S * pixelW, _ph * _S * pixelH];
         _c ctrlCommit _t;
     };
-    // picture heading (themes that draw "GAME PAUSED" as a picture) sits just above the title row
+    // picture heading sits just above the title row
     private _head = _display displayCtrl 98795;
-    if (!isNull _head) then { [_head, _x0 - 8${off(hd.dx)}, _y - _hh + 6${off(hd.dy)}, _hh * 2, _hh] call _place };
+    if (!isNull _head) then { [_head, _x0 - 8${off(hd.dx)}, _y - _hh + 6${off(hd.dy)}, _hh * ${n(hd.aspect)}, _hh] call _place };
     { [_display displayCtrl _x, _x0, _y, _w, 30] call _place } forEach [1050, 523, 109];
     _y = _y + 30 + 8;
     private _ys = _y;
@@ -1017,6 +1028,6 @@ _display displayAddEventHandler ["KeyDown", {
   }
 
   const Gen = { DESIGN_W, DESIGN_H, defaultProject, layout, genConfig, genMenu, genPause, genMusicStop, genSceneScript, genSceneMission, genSceneInit, sceneWorlds, sceneOn, cfgPause, cfgBackdrop, check, slug,
-    PAUSE_TEXT, PAUSE_KEYS, PAUSE_LABELS, headingData, headingOf, textured, rsOf, overlayOn, scanOn, overlayBox, OVERLAYS };
+    PAUSE_TEXT, PAUSE_KEYS, PAUSE_LABELS, headingData, headingOf, HEAD_PICS, textured, rsOf, overlayOn, scanOn, overlayBox, OVERLAYS };
   if (typeof module !== 'undefined' && module.exports) module.exports = Gen; else root.Gen = Gen;
 })(typeof window !== 'undefined' ? window : globalThis);
