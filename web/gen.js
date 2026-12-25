@@ -483,6 +483,9 @@ ${menuLines(P, look, 1)}
     { id: 'aaf', name: 'AAF', image: 'assets/overlays/a3_aaf.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 0.5, fade: 0 },
     { id: 'ctrg', name: 'CTRG', image: 'assets/overlays/a3_ctrg.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 0.5, fade: 0 },
     { id: 'livonia', name: 'Livonia', image: 'assets/overlays/a3_livonia.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 0.5, fade: 0 },
+    { id: 'rays', name: 'Green rays', image: 'assets/overlays/a3_rays.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 0.5, fade: 0 },
+    { id: 'redstar', name: 'Red star', image: 'assets/overlays/a3_redstar.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 0.5, fade: 0 },
+    { id: 'swords', name: 'Crossed swords', image: 'assets/overlays/a3_swords.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 0.5, fade: 0 },
     { id: 'coldwar', name: 'Cold War', image: 'assets/overlays/cold_war.webp', aspect: 1344 / 756, trim: 0.497, shift: 0, opacity: 0.5, fade: 0 }
   ];
   // The part of the picture that is used: from shift (cut off the left) to trim (where its empty right side starts).
