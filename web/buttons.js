@@ -414,18 +414,50 @@
   }
 
   // ------------------------------------------------------------ pictures: retro heading, scanlines
-  const HEADINGS = [['text', 'Arma text', "Arma's own GAME PAUSED title"], ['retro', 'Retro script', '"Game PAUSED" drawn as a picture']];
-  function heading(style, top, bottom) {
-    const W = 1024, H = 512, big = canvas(W * SS, H * SS), x = big.getContext('2d');
+  const HEADINGS = [
+    ['auto', 'Match theme', 'Retro script with the Retro signs buttons, Arma text with the rest'],
+    ['text', 'Arma text', "Arma's own GAME PAUSED title"],
+    ['retro', 'Retro script', 'Script over bold slab letters, with a sparkle'],
+    ['stencil', 'Stencil', 'Worn army stencil with a painted stripe'],
+    ['terminal', 'Terminal', 'Glowing monospace with a block cursor'],
+    ['stamp', 'Stamp', 'Typewriter words in a tilted ink-stamp frame']
+  ];
+  const HEAD_COLORS = {   // [letters, outline, accent]
+    retro: ['#f4e6c6', '#8c2a22', '#e8c06a'], stencil: ['#e6dcc0', '#1b1a13', '#b3312c'], terminal: ['#5dff85', '#06200e', '#5dff85'], stamp: ['#e0503f', '#1d0f0c', '#e0503f']
+  };
+  // d: { top, bottom, fill, edge, accent } - empty colours use the style's own. Drawn in a 300x150 box.
+  function heading(style, d) {
+    const W = 1024, H = 512, big = canvas(W * SS, H * SS), x = big.getContext('2d'), base = HEAD_COLORS[style] || HEAD_COLORS.retro;
+    const fill = d.fill || base[0], edge = d.edge || base[1], accent = d.accent || base[2];
     x.scale(W * SS / 300, H * SS / 150);
-    const outline = (fn, lw) => { x.lineJoin = 'round'; x.strokeStyle = '#8c2a22'; x.lineWidth = lw; fn('stroke'); x.fillStyle = '#f4e6c6'; fn('fill'); };
-    const t1 = top || 'Game', t2 = (bottom || 'PAUSED').toUpperCase();
-    x.save(); x.translate(10, 54); x.rotate(-8 * Math.PI / 180);
-    let s1 = 60; x.font = `400 ${s1}px ${F.script}`; while (x.measureText(t1).width > 200 && s1 > 20) { s1 -= 2; x.font = `400 ${s1}px ${F.script}`; }
-    outline((m) => x[m + 'Text'](t1, 0, 0), 5); x.restore();
-    let s2 = 66; x.font = `400 ${s2}px ${F.slab}`; while (x.measureText(t2).width > 270 && s2 > 20) { s2 -= 2; x.font = `400 ${s2}px ${F.slab}`; }
-    outline((m) => x[m + 'Text'](t2, 22, 132), 7);
-    sparkle(x, 280, 24, 17, '#e8c06a');
+    const put = (t, px, py, lw) => { if (lw) { x.lineJoin = 'round'; x.strokeStyle = edge; x.lineWidth = lw; x.strokeText(t, px, py); } x.fillStyle = fill; x.fillText(t, px, py); };
+    const size = (t, font, s, max) => { do { x.font = font.replace('#', s); s -= 2; } while (x.measureText(t).width > max && s > 14); return x.measureText(t).width; };
+    const t1 = d.top || '', t2 = (d.bottom || '').toUpperCase();
+    if (style === 'stencil') {
+      const f = `700 #px ${F.stencil}`, a = t1.toUpperCase(); let w = 0;
+      if (a) { w = size(a, f, 50, 282); put(a, 8, 66, 5); }
+      if (t2) { w = Math.max(w, size(t2, f, 62, 282)); put(t2, 8, 120, 5); }
+      if (w) { x.fillStyle = accent; tornPath(x, 8, 131, w, 7, rng('head-stripe'), 1.2); x.fill(); }
+      const rnd = rng('head-wear'); x.globalCompositeOperation = 'destination-out'; speckle(x, 0, 0, 300, 150, rnd, 1500, '#000', 0.75);
+    } else if (style === 'terminal') {
+      const f = `400 #px ${F.mono}`, a = t1.toUpperCase(); let w = 0, y = 128;
+      x.shadowColor = fill; x.shadowBlur = 16;
+      if (a) { size(a, f, 46, 250); put(a, 8, t2 ? 74 : 128, 4); if (!t2) w = x.measureText(a).width; }
+      if (t2) { w = size(t2, f, 58, 250); put(t2, 8, y, 4); }
+      if (w) { x.fillStyle = accent; x.fillRect(16 + w, y - 38, 20, 40); }
+    } else if (style === 'stamp') {
+      const f = `400 #px ${F.type}`, a = t1.toUpperCase();
+      x.translate(150, 84); x.rotate(-5 * Math.PI / 180); x.textAlign = 'center';
+      if (a) { size(a, f, 34, 220); put(a, 0, t2 ? -14 : 12, 3); }
+      if (t2) { size(t2, f, 46, 230); put(t2, 0, a ? 34 : 14, 3); }
+      if (a || t2) { x.strokeStyle = accent; x.lineWidth = 5; rrect(x, -132, -50, 264, 100, 6); x.stroke(); x.lineWidth = 1.8; rrect(x, -124, -42, 248, 84, 3); x.stroke(); }
+      x.setTransform(W * SS / 300, 0, 0, H * SS / 150, 0, 0);
+      const rnd = rng('head-ink'); x.globalCompositeOperation = 'destination-out'; speckle(x, 0, 0, 300, 150, rnd, 1900, '#000', 0.8);
+    } else {
+      if (t1) { x.save(); x.translate(10, 54); x.rotate(-8 * Math.PI / 180); size(t1, `400 #px ${F.script}`, 60, 200); put(t1, 0, 0, 5); x.restore(); }
+      if (t2) { size(t2, `400 #px ${F.slab}`, 66, 270); put(t2, 22, 132, 7); }
+      sparkle(x, 280, 24, 17, accent);
+    }
     return finish(big, W, H);
   }
   function scanlines() {
@@ -436,20 +468,20 @@
 
   // Whole-menu looks: each sets the button styles and the colours that go with them.
   // title/tag: main and pause title colours; pause: Arma's pause buttons; scan: scanline layer; overlay: built-in overlay id.
-  const P0 = { style: 'flat', h: 42, gap: 6, font: 19, heading: 'text' };
+  const P0 = { style: 'flat', h: 42, gap: 6, font: 19 };
   const PRESETS = [
     { id: 'jantac', name: 'JANTAC', deploy: 'jantac', color: '#2f56d8', link: 'jantac', accent: '#7d9bff', bar: '#131418', pauseColor: '#2f56d8', title: '#ffffff', tag: '#ffffff', pause: P0, scan: false },
     { id: 'field', name: 'Field', deploy: 'block', color: '#5b6b3a', link: 'arrow', accent: '#cdb57e', bar: '#15160f', pauseColor: '#5b6b3a', title: '#ffffff', tag: '#ffffff', pause: P0, scan: false },
     { id: 'night', name: 'Night ops', deploy: 'tonal', color: '#c8402f', link: 'plate', accent: '#e0624f', bar: '#0d0e10', pauseColor: '#a3362a', title: '#ffffff', tag: '#ffffff', pause: P0, scan: false },
     { id: 'desert', name: 'Desert', deploy: 'solid', color: '#b5793a', link: 'pill', accent: '#e3a35c', bar: '#17130f', pauseColor: '#b5793a', title: '#ffffff', tag: '#ffffff', pause: P0, scan: false },
     { id: 'steel', name: 'Steel', deploy: 'pill', color: '#4c5866', link: 'arrow', accent: '#a7bccf', bar: '#121417', pauseColor: '#4c5866', title: '#ffffff', tag: '#ffffff', pause: P0, scan: false },
-    { id: 'terminal', name: 'Terminal', theme: true, deploy: 'terminal', color: '#3dff6e', link: 'bracket', accent: '#3dff6e', bar: '#06100a', pauseColor: '#2a9a4a', title: '#d9ffe3', tag: '#8dffa8', pause: { style: 'terminal', h: 44, gap: 10, font: 20, heading: 'text' }, scan: true, overlay: 'coldwar' },
-    { id: 'ww2', name: 'WW2 stencil', theme: true, deploy: 'stencil', color: '#c2b083', link: 'typewriter', accent: '#b8a679', bar: '#1b1a13', pauseColor: '#b8a679', title: '#efe7cf', tag: '#e6dcc0', pause: { style: 'ww2', h: 44, gap: 10, font: 21, heading: 'text' }, scan: false, overlay: 'flag' },
-    { id: 'retro', name: 'Retro signs', theme: true, deploy: 'ribbon', color: '#c23b2e', link: 'sign', accent: '#b8322a', bar: '#183038', pauseColor: '#c23b2e', title: '#f6ead0', tag: '#f2dcb4', pause: { style: 'retro', h: 50, gap: 14, font: 22, heading: 'retro' }, scan: false, overlay: 'retro' },
-    { id: 'vietnam', name: 'Jungle', theme: true, deploy: 'stencil', color: '#a8322a', link: 'field', accent: '#cbb987', bar: '#1b2214', pauseColor: '#cbb987', title: '#f0e6c8', tag: '#e9dcb4', pause: { style: 'vietnam', h: 44, gap: 10, font: 21, heading: 'text' }, scan: false, overlay: 'vietnam' }
+    { id: 'terminal', name: 'Terminal', theme: true, deploy: 'terminal', color: '#3dff6e', link: 'bracket', accent: '#3dff6e', bar: '#06100a', pauseColor: '#2a9a4a', title: '#d9ffe3', tag: '#8dffa8', pause: { style: 'terminal', h: 44, gap: 10, font: 20 }, scan: true, overlay: 'coldwar' },
+    { id: 'ww2', name: 'WW2 stencil', theme: true, deploy: 'stencil', color: '#c2b083', link: 'typewriter', accent: '#b8a679', bar: '#1b1a13', pauseColor: '#b8a679', title: '#efe7cf', tag: '#e6dcc0', pause: { style: 'ww2', h: 44, gap: 10, font: 21 }, scan: false, overlay: 'flag' },
+    { id: 'retro', name: 'Retro signs', theme: true, deploy: 'ribbon', color: '#c23b2e', link: 'sign', accent: '#b8322a', bar: '#183038', pauseColor: '#c23b2e', title: '#f6ead0', tag: '#f2dcb4', pause: { style: 'retro', h: 50, gap: 14, font: 22 }, scan: false },
+    { id: 'vietnam', name: 'Jungle', theme: true, deploy: 'stencil', color: '#a8322a', link: 'field', accent: '#cbb987', bar: '#1b2214', pauseColor: '#cbb987', title: '#f0e6c8', tag: '#e9dcb4', pause: { style: 'vietnam', h: 44, gap: 10, font: 21 }, scan: false, overlay: 'vietnam' }
   ];
 
   function rgbaOf(c) { return c.getContext('2d').getImageData(0, 0, c.width, c.height).data; }
 
-  root.Buttons = { ready, deploy, link, rgbaOf, DEPLOY_STYLES, LINK_STYLES, PRESETS, PAUSE_STYLES, PAUSE_TEXT, pauseInk, pauseTexture, HEADINGS, heading, scanlines };
+  root.Buttons = { ready, deploy, link, rgbaOf, DEPLOY_STYLES, LINK_STYLES, PRESETS, PAUSE_STYLES, PAUSE_TEXT, pauseInk, pauseTexture, HEADINGS, HEAD_COLORS, heading, scanlines };
 })(window);
