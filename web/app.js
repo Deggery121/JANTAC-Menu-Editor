@@ -503,20 +503,48 @@ function overlaySettings(I) {
   };
   I.append(h('h2', {}, 'Overlay'), h('div', { class: 'styletiles' }, tile('', 'None'), o.custom ? tile('custom', 'Your picture', o.custom.image) : null),
     ...Gen.OVERLAY_GROUPS.map(([g, title]) => section(g, title, Gen.OVERLAYS.filter(b => b.group === g))),
-    h('div', { class: 'inl', style: { display: 'flex', gap: '8px', margin: '4px 0' } }, h('button', { class: 'small', onclick: () => guard(importOverlay) }, o.custom ? 'Replace your picture…' : 'Import picture…')),
-    h('div', { class: 'hint' }, 'Optional. Sits above the background and under the buttons, starting at the left edge, full height. Your own picture works best as a PNG with a see-through background.'));
+    h('div', { class: 'inl', style: { display: 'flex', gap: '8px', margin: '4px 0' } }, h('button', { class: 'small', onclick: () => guard(importOverlay) }, o.custom ? 'Replace your picture…' : 'Import picture…'),
+      h('button', { class: 'small', onclick: () => guard(wornOverlay) }, !o.custom ? 'Import with worn look…' : o.custom.worn ? 'Edit worn picture…' : 'Add worn look…')),
+    h('div', { class: 'hint' }, 'Optional. Sits above the background and under the buttons, starting at the left edge, full height. Import a see-through PNG as it is, or use the worn look to give any picture the torn edge and rubbed paint of the flags.'));
   if (o.image) {
     const slide = (key, min, max, step) => { const s = h('input', { type: 'range', min, max, step, value: o[key] }); s.addEventListener('input', () => { o[key] = parseFloat(s.value); upd(); }); return s; };
     const op = slide('opacity', 0.05, 1, 0.05), pct = h('span', { class: 'pct' }), show = () => { pct.textContent = Math.round(op.value * 100) + '%'; };
     op.setAttribute('aria-label', 'Overlay opacity'); op.addEventListener('input', show); show();
-    I.append(row('Opacity', h('div', { class: 'withpct' }, op, pct), 'Lower it to let more of the background show through.'), row('Move left', slide('shift', 0, 0.6, 0.01), 'Slides the picture off the left edge so less of the screen is covered.'), row('Fade right edge', slide('fade', 0, 1, 0.05)),
-      h('div', { style: { display: 'flex', gap: '16px' } }, check(o, 'main', 'Main menu', upd), check(o, 'pause', 'Pause menu', upd)));
+    I.append(row('Show on', h('div', { class: 'showon' }, check(o, 'main', 'Main menu', upd), check(o, 'pause', 'Pause menu', upd))), row('Opacity', h('div', { class: 'withpct' }, op, pct), 'Lower it to let more of the background show through.'), row('Move left', slide('shift', 0, 0.6, 0.01), 'Slides the picture off the left edge so less of the screen is covered.'), row('Fade right edge', slide('fade', 0, 1, 0.05)));
   }
   I.append(check(o, 'scan', 'Scanlines over the whole screen', () => { upd(); buildInspector(); }));
   if (o.scan) {
     const s = h('input', { type: 'range', min: 0.05, max: 0.6, step: 0.05, value: o.scanOpacity }); s.addEventListener('input', () => { o.scanOpacity = parseFloat(s.value); upd(); });
     I.append(row('Strength', s), h('div', { style: { display: 'flex', gap: '16px' } }, check(o, 'scanMain', 'Main menu', upd), check(o, 'scanPause', 'Pause menu', upd)),
       h('div', { class: 'hint' }, 'An old-monitor look. It sits behind the buttons, so labels stay sharp.'));
+  }
+}
+// a picked or stored picture as a canvas, big photos brought down to a workable size
+async function pictureCanvas(bytes) {
+  const bmp = await createImageBitmap(new Blob([bytes])), s = Math.min(1, 2048 / Math.max(bmp.width, bmp.height)), c = h('canvas', { width: Math.max(1, Math.round(bmp.width * s)), height: Math.max(1, Math.round(bmp.height * s)) });
+  const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(bmp, 0, 0, c.width, c.height); return c;
+}
+const canvasBytes = async (c) => new Uint8Array(await (c.convertToBlob ? await c.convertToBlob({ type: 'image/webp', quality: 0.92 }) : await new Promise(r => c.toBlob(r, 'image/webp', 0.92))).arrayBuffer());
+async function wornOverlay() {   // the untouched picture is kept beside the finished one, so it can be edited again
+  const SRC = 'assets/overlay_original.webp', OUT = 'assets/overlay_worn.webp', had = (P.overlay || {}).custom, dir = DIR; let src = null, start = had && had.worn;
+  if (had) src = await pictureCanvas(await api.readAsset(DIR, start ? SRC : had.image));
+  for (;;) {
+    if (!src) {
+      const f = await api.pickFiles({ title: 'Choose a picture', filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp'] }] });
+      if (!f[0]) return;
+      src = await pictureCanvas(await api.readFile(f[0]));
+    }
+    const bg = P.backgrounds[P.preview.bg] || P.backgrounds[0], a = await Worn.edit(src, start, bg && bgThumbUrl(bg, true));
+    if (a === 'other') { src = null; start = null; continue; }
+    if (!a || dir !== DIR) return;
+    toast('Adding your picture…', 20000);
+    const out = Worn.render(src, a, Worn.W, await Worn.load(Worn.W));
+    const [a1, a2] = await Promise.all([canvasBytes(src), canvasBytes(out)]);
+    await api.writeAsset(dir, SRC, a1); await api.writeAsset(dir, OUT, a2);
+    if (dir !== DIR) return;
+    const o = P.overlay = Object.assign({}, Gen.defaultProject().overlay, P.overlay || {}), keep = had && had.worn ? had : { shift: 0, opacity: 0.5, fade: 0 };
+    o.custom = { image: OUT, aspect: Worn.W / Worn.H, trim: Worn.TRIM, shift: keep.shift, opacity: keep.opacity, fade: keep.fade, worn: a };
+    setOverlay('custom'); changed({ now: true }); refreshStage(); buildInspector(); toast('Worn picture added'); return;
   }
 }
 async function importOverlay() {
