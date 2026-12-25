@@ -679,7 +679,7 @@ async function changeCrest() {
 const thumbs = {};                      // id -> object URL of processed 16:9 preview
 let worker = null, wid = 0; const wcb = {};
 function getWorker() {
-  if (!worker) { worker = new Worker('worker.js'); worker.onmessage = (e) => { const cb = wcb[e.data.id]; delete wcb[e.data.id]; cb && cb(e.data); }; }
+  if (!worker) { worker = new Worker('worker.js?v=' + document.documentElement.dataset.version); worker.onmessage = (e) => { const cb = wcb[e.data.id]; delete wcb[e.data.id]; cb && cb(e.data); }; }
   return worker;
 }
 function runWorker(rgba, w, hgt, opts) {

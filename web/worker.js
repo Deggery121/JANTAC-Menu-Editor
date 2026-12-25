@@ -1,5 +1,5 @@
 // Background-image work off the UI thread: crop to 16:9, grade, resize.
-importScripts('core.js');
+importScripts('core.js' + self.location.search);
 self.onmessage = (e) => {
   const { id, rgba, w, h, opts } = e.data;
   try {
