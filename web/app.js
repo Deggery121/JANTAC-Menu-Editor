@@ -470,7 +470,7 @@ function headingSettings(I) {
 }
 // the optional overlay (built-in or the user's own picture) and the scanline layer
 // overlays that were replaced or dropped, so projects that used one still open with a picture that exists
-const OLD_OVERLAYS = { faction_blue: 'nato', faction_red: 'csat', faction_green: 'fia', retro_rocket: '' };
+const OLD_OVERLAYS = { faction_blue: 'nato', faction_red: 'csat', faction_green: 'fia', retro_rocket: '', a3_rays: '', a3_redstar: '', a3_swords: '' };
 function migrateOverlay(o) {
   const m = o && /^assets\/overlays\/(\w+)\.webp$/.exec(o.image || ''), id = m && OLD_OVERLAYS[m[1]];
   if (id == null) return;
