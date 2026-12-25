@@ -24,6 +24,13 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      # Every publish gives the files new addresses, so browsers can't mix in saved older ones (see web/fresh.js).
+      - name: Stamp the version
+        run: |
+          V=${GITHUB_SHA::10}
+          echo "$V" > web/version.txt
+          sed -i -E "s/data-version=\"dev\"/data-version=\"$V\"/; s/(src|href)=\"([a-z]+\.(js|css))\"/\1=\"\2?v=$V\"/" web/index.html
+          grep -c "?v=$V" web/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
