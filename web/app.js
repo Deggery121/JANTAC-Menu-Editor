@@ -98,7 +98,7 @@ const linkFr = () => P.links.map((l, i) => texCache.links[i] ? texCache.links[i]
 function render() {
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   const v = $('#view'); v.innerHTML = '';
-  ({ main: viewMenu, pause: viewMenu, heading: viewMenu, bg: viewBackgrounds, sound: viewSound, build: viewBuild })[tab](v);
+  ({ main: viewMenu, pause: viewMenu, heading: viewMenu, bg: viewBackgrounds, menus: viewMenus, sound: viewSound, build: viewBuild })[tab](v);
 }
 
 // ================================================================ MENU (main + pause) VIEW
@@ -822,6 +822,63 @@ function viewSound(v) {
     c2.append(opts); fill();
   }
   page.append(c2);
+}
+// ================================================================ OTHER MENUS (options, multiplayer, scenarios)
+let menuScreen = 'RscDisplayGameOptions';
+function viewMenus(v) {
+  P.menus = Object.assign({ on: false, theme: 'jantac', options: true, mp: true, sp: true }, P.menus || {});
+  const o = P.menus, box = h('div', { class: 'stagebox' }), scale = h('div', { class: 'stagescale' }), stage = h('div', { class: 'stage menumock' });
+  const I = h('div', { class: 'inspector' }), bar = h('div', { class: 'stagebar' });
+  scale.append(stage); box.append(scale);
+  v.append(h('div', { class: 'split' }, h('div', { class: 'stagewrap' }, bar, box), I));
+  if (stageResize) stageResize.disconnect();
+  stageResize = new ResizeObserver(() => { const s = Math.min(box.clientWidth / 1600, box.clientHeight / 900); scale.style.width = 1600 * s + 'px'; scale.style.height = 900 * s + 'px'; stage.style.transform = `scale(${s})`; });
+  stageResize.observe(box);
+  const draw = () => drawMenuMock(stage, menuScreen);
+  const upd = () => { changed(); draw(); }, again = () => { changed({ now: true }); render(); };
+  bar.append(h('span', {}, 'Preview '), h('span', { class: 'chips' }, Gen.SCREENS.flatMap(g => g.screens).map(s => h('button', { class: 'chip' + (s.id === menuScreen ? ' on' : ''), 'aria-pressed': s.id === menuScreen ? 'true' : 'false', onclick: () => { menuScreen = s.id; render(); } }, s.name))));
+  I.append(h('h2', {}, 'Other menus'), check(o, 'on', 'Restyle Arma\'s other menus', again),
+    h('div', { class: 'hint' }, 'A first test, in the original JANTAC look. It changes colours and the title font only. Arma keeps its own layout, labels and settings.'));
+  if (o.on) {
+    const m = Gen.menusOf(P), t = Gen.MENU_THEMES[m.theme];
+    const pick = h('input', { type: 'color', value: m.color, 'aria-label': 'Accent colour' }); pick.addEventListener('input', () => { o.color = pick.value; upd(); });
+    const slide = (key, label) => { const pct = h('span', { class: 'pct' }), s = h('input', { type: 'range', min: 0.3, max: 1, step: 0.05, value: m[key], 'aria-label': label }), show = () => { pct.textContent = Math.round(s.value * 100) + '%'; };
+      s.addEventListener('input', () => { o[key] = parseFloat(s.value); show(); upd(); }); show(); return h('div', { class: 'withpct' }, s, pct); };
+    I.append(h('h2', {}, 'Theme'), row('Look', select(o, 'theme', Object.entries(Gen.MENU_THEMES).map(([id, x]) => [id, x.name])), 'The other themes can follow once this one works in Arma.'),
+      h('h2', {}, 'Screens'), ...Gen.SCREENS.map(g => check(o, g.id, g.name + ': ' + g.screens.map(s => s.name.toLowerCase()).join(', '), upd)),
+      h('h2', {}, 'Colours'), row('Accent', pick, 'Title bars, hovered buttons and selected rows.'), row('Panel darkness', slide('panelA', 'Panel darkness')), row('Button darkness', slide('btnA', 'Button darkness')),
+      h('button', { class: 'small', onclick: () => { delete o.color; delete o.panelA; delete o.btnA; again(); } }, 'Reset to ' + t.name),
+      h('div', { class: 'hint' }, 'Open tabs stay white because Arma colours those itself. Drop-down lists and sliders are not restyled yet.'));
+  }
+  draw();
+}
+// a stand-in for the real screen: Arma's own positions and labels, drawn in the chosen colours
+function drawMenuMock(S, id) {
+  const g = Gen.SCREENS.find(x => x.screens.some(s => s.id === id)), scr = g.screens.find(s => s.id === id), m = Gen.menusOf(P), on = m.on && m[g.id];
+  const rgba = (hex, a) => `rgba(${[1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).join(',')},${a})`;
+  const bd = Object.assign({ on: true, color: '#090b0e', crest: 0.1 }, P.world.backdrop || {});
+  if (!Gen.BACKDROP_DISPLAYS.some(d => d[0] === id)) bd.on = false;   // these screens keep whatever is behind them
+  S.replaceChildren(); S.style.background = bd.on ? bd.color : '#30363c';
+  if (bd.on) S.append(h('img', { src: purl(P.main.crest.image), alt: '', style: { position: 'absolute', left: '521px', top: '171px', width: '558px', height: '558px', objectFit: 'contain', opacity: bd.crest } }));
+  const accent = on ? m.color : '#218a36', hot = on ? m.color : '#ffffff', hotInk = on ? '#fff' : '#000';
+  let tabs = 0, btns = 0;
+  for (const [role, x, y, w, ht, label] of scr.mock) {
+    const st = { left: x + 'px', top: y + 'px', width: w + 'px', height: ht + 'px' }, el = h('div', { class: 'mm mm-' + role, style: st });
+    let t = label;
+    if (role === 'bar') st.background = on ? accent : rgba(accent, 0.8);
+    else if (role === 'panel') st.background = on ? rgba(m.panel, m.panelA) : 'rgba(0,0,0,.7)';
+    else if (role === 'title') st.fontWeight = on ? 700 : 500;
+    else if (role === 'name') t = 'Player Name';
+    else if (role === 'tab') { const open = tabs++ === (id === 'RscDisplayMultiplayer' ? 1 : 0) || label === 'Internet'; st.background = open ? '#fff' : '#000'; st.color = open ? '#000' : '#fff'; }
+    else if (role === 'btn') { const h1 = !!label && btns++ === 0; st.background = h1 ? hot : `rgba(0,0,0,${on ? m.btnA : 0.8})`; st.color = h1 ? hotInk : '#e5e5e5'; }
+    else if (role === 'cta') { st.background = accent; }
+    else if (role === 'combo') t = 'Standard';
+    else if (role === 'xlist') t = 'Enabled';
+    Object.assign(el.style, st); el.textContent = t;
+    if (role === 'list') for (let i = 0; i < Math.min(4, Math.floor(ht / 30)); i++) { const cls = h('div', { class: 'mmrow', style: { background: i === 0 ? (on ? rgba(m.color, 0.92) : '#f2f2f2') : 'transparent', color: i === 0 ? (on ? '#fff' : '#000') : '#fff' } }, id === 'RscDisplayMultiplayer' ? ['JANFU Tactical', 'Example server', 'Training server', 'Public co-op'][i] : ['Squad Leader', 'Medic', 'Autorifleman', 'Rifleman'][i]); el.append(cls); }
+    S.append(el);
+  }
+  S.append(h('div', { class: 'fixed', style: { right: '14px', bottom: '8px', fontSize: '14px', color: 'rgba(255,255,255,.65)' } }, on ? 'Approximate preview. The first button shows the hover colour.' : 'Arma\'s own look: this screen is not restyled'));
 }
 async function changeMusic() {
   const f = await api.pickFiles({ title: 'Choose menu music', filters: [{ name: 'Audio', extensions: ['ogg', 'mp3', 'wav', 'flac', 'm4a', 'opus'] }] });

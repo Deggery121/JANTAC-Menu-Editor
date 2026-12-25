@@ -310,16 +310,55 @@ call _tick;`);
     ["RscDisplayCustomizeController", null, "controlsBackground", "Controls"],
     ["RscDisplayNewUser", "RscStandardDisplay", "controlsBackground", "Controls"]
   ];
+  // ---------------------------------------------------------------- Arma's other menus (options, multiplayer, scenarios)
+  // Only colours and the title font change; layout, labels and behaviour stay Arma's. Off by default.
+  const SCREENS = typeof module !== 'undefined' && module.exports ? require('./screens.js') : root.SCREENS;
+  const MENU_THEMES = { jantac: { name: 'JANTAC original', color: '#2f56d8', panel: '#0b0e14', panelA: 0.85, btnA: 0.6 } };
+  const menusOf = (P) => {
+    const m = P.menus || {}, t = MENU_THEMES[m.theme] || MENU_THEMES.jantac;
+    return Object.assign({ on: false, theme: 'jantac', options: true, mp: true, sp: true }, t, m, { color: m.color || t.color });
+  };
+  const menuScreens = (P) => { const m = menusOf(P); return m.on ? SCREENS.filter(g => m[g.id]).flatMap(g => g.screens) : []; };
+  // config lines for one section (0 = backgrounds, 1 = controls) of a screen
+  function menuLines(P, scr, section) {
+    const m = menusOf(P), hot = cfgColor(m.color, 0.92), solid = cfgColor(m.color), white = '{1, 1, 1, 1}';
+    const btn = `colorBackgroundFocused[] = ${hot}; colorBackground2[] = ${hot}; colorFocused[] = ${white}; color2[] = ${white};`;
+    const body = {
+      bar: `colorBackground[] = ${solid};`,
+      panel: `colorBackground[] = ${cfgColor(m.panel, m.panelA)};`,
+      title: 'font = "PuristaBold";',
+      btn: `colorBackground[] = {0, 0, 0, ${n(m.btnA)}}; ` + btn,
+      tab: btn,   // Arma's scripts colour the tabs themselves (white = open tab)
+      cta: `colorBackground[] = ${solid}; ` + btn,
+      list: `colorSelect[] = ${white}; colorSelect2[] = ${white}; colorSelectBackground[] = ${hot}; colorSelectBackground2[] = ${hot};`
+    };
+    return scr.edit.filter(e => e[0] === section).map(([, cls, parent, role]) => `\t\tclass ${cls}: ${parent} { ${body[role]} };`).join('\n');
+  }
+  function cfgMenus(P, done) {   // screens the backdrop block has not already written
+    const list = menuScreens(P).filter(s => !done.has(s.id));
+    return list.length ? '\n// ---- Arma\'s other menus in the JANTAC look ----\n' + list.map(s => `class ${s.id}${s.parent ? ': ' + s.parent : ''}
+{
+	class ${s.secs[0]}
+	{
+${menuLines(P, s, 0)}
+	};
+	class ${s.secs[1]}
+	{
+${menuLines(P, s, 1)}
+	};
+};`).join('\n') : '';
+  }
   function cfgBackdrop(P, crestPath) {
     const b = Object.assign({ on: true, color: '#090b0e', crest: 0.1 }, P.world.backdrop || {});
-    if (!b.on) return '';
-    const hx = b.color.replace('#', ''), c = [0, 2, 4].map((i) => n(parseInt(hx.slice(i, i + 2), 16) / 255));
+    if (!b.on) return cfgMenus(P, new Set());
+    const looks = menuScreens(P), hx = b.color.replace('#', ''), c = [0, 2, 4].map((i) => n(parseInt(hx.slice(i, i + 2), 16) / 255));
     const inGame = `!isNull findDisplay 46 || {!isNull findDisplay 313}`;   // a mission or Eden is running
     const out = [`
 // ---- Menu backdrop: no world behind the menus (server browser, lobby, options, scenarios ...) ----
 // In a mission or Eden the same option screens open from the pause menu: there they keep Arma's
 // normal vignette and hide the crest, so the game stays visible behind them.`];
     for (const [disp, parent, sec, tgc] of BACKDROP_DISPLAYS) {
+      const look = looks.find(s => s.id === disp);   // a class can only be opened once, so its colours go in the same block
       out.push(`class ${disp}${parent ? ': ' + parent : ''}
 {
 	class ${sec}
@@ -347,11 +386,15 @@ call _tick;`);
 					onLoad = "if (${inGame}) then { (_this select 0) ctrlShow false; };";
 				};
 			};
-		};
-	};
+		};${look ? '\n' + menuLines(P, look, 0) : ''}
+	};${look ? `
+	class ${look.secs[1]}
+	{
+${menuLines(P, look, 1)}
+	};` : ''}
 };`);
     }
-    return out.join('\n');
+    return out.join('\n') + cfgMenus(P, new Set(BACKDROP_DISPLAYS.map(d => d[0])));
   }
 
   // ---------------------------------------------------------------- pause menu config (dim + restyle)
@@ -768,7 +811,7 @@ class RscActivePicture;
 class RscText;
 class RscControlsGroupNoHScrollbars;
 class RscButton;
-class RscPicture;
+class RscPicture;${menuScreens(P).length ? '\nclass RscButtonMenuOK;\nclass RscButtonMenuCancel;\nclass RscListBox;\nclass RscListNBox;' : ''}
 // centred one-line text used for titles
 class JANFU_RscTextC: RscText
 {
@@ -1032,6 +1075,6 @@ _display displayAddEventHandler ["KeyDown", {
   }
 
   const Gen = { DESIGN_W, DESIGN_H, defaultProject, layout, genConfig, genMenu, genPause, genMusicStop, genSceneScript, genSceneMission, genSceneInit, sceneWorlds, sceneOn, cfgPause, cfgBackdrop, check, slug,
-    PAUSE_TEXT, PAUSE_KEYS, PAUSE_LABELS, headingData, headingOf, HEAD_PICS, textured, rsOf, overlayOn, scanOn, overlayBox, OVERLAYS };
+    SCREENS, BACKDROP_DISPLAYS, MENU_THEMES, menusOf, PAUSE_TEXT, PAUSE_KEYS, PAUSE_LABELS, headingData, headingOf, HEAD_PICS, textured, rsOf, overlayOn, scanOn, overlayBox, OVERLAYS };
   if (typeof module !== 'undefined' && module.exports) module.exports = Gen; else root.Gen = Gen;
 })(typeof window !== 'undefined' ? window : globalThis);

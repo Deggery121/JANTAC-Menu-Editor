@@ -162,3 +162,7 @@ main#view { overflow: hidden; display: flex; min-width: 0; min-height: 0; }
 .withpct{display:flex;align-items:center;gap:10px}.withpct input{flex:1;min-width:0}.withpct .pct{min-width:4ch;text-align:right;font-variant-numeric:tabular-nums}
 .styletile .swell img{max-height:90px;object-fit:contain}
 .headpics .swell{height:84px}
+.menumock{font-family:Barlow,sans-serif}.mm{position:absolute;box-sizing:border-box;overflow:hidden;white-space:nowrap;color:#fff;font-size:19px;display:flex;align-items:center;padding:0 8px}
+.mm-title{font-size:22px}.mm-name{justify-content:flex-end;opacity:.9}.mm-panel{padding:0}.mm-sub{background:rgba(0,0,0,.3)}.mm-strip,.mm-head{background:#000}.mm-btn,.mm-tab,.mm-cta{text-transform:uppercase;font-weight:500}
+.mm-combo{background:#000}.mm-combo::after{content:'▾';margin-left:auto}.mm-slider{background:linear-gradient(#fff,#fff) left/60% 100% no-repeat,rgba(255,255,255,.2);height:14px!important;margin-top:8px}.mm-xlist{justify-content:space-between}.mm-xlist::before{content:'◂'}.mm-xlist::after{content:'▸'}
+.mm-list,.mm-tree{display:block;padding:0;background:rgba(0,0,0,.3)}.mmrow{height:30px;line-height:30px;padding:0 10px}.mm-edit{border:1px solid rgba(255,255,255,.45)}.mm-check{border:2px solid #fff;padding:0}.mm-steam{background:#08b8ea}.mm-frame{border:1px solid rgba(255,255,255,.4);align-items:flex-start}
