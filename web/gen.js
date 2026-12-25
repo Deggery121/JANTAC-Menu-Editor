@@ -377,7 +377,18 @@ call _tick;`);
     vietnam: { def: '#1f2414', abort: '#f2e6c8', left: 14, align: 'left', title: '#e9dcb4', name: '#e9dcb4', font: 'PuristaBold' }
   };
   const textured = (r) => r.on && r.style && r.style !== 'flat' && PAUSE_TEXT[r.style];
-  const HEAD_H = 150;   // picture heading: 300 x 150 design px above the title row
+  // The GAME PAUSED heading has its own settings (P.pause.heading), separate from the button look and presets.
+  // mode: 'auto' (match the theme), 'text' (Arma's own title) or a picture style. Pictures are twice as wide as tall.
+  const HEAD_DEFAULT = { mode: 'auto', top: 'Game', bottom: 'PAUSED', fill: '', edge: '', accent: '', textColor: '', size: 150, dx: 0, dy: 0 };
+  function headingData(P) {
+    const own = P.pause.heading; if (own) return Object.assign({}, HEAD_DEFAULT, own);
+    const r = P.pause.restyle || {};   // projects from before the heading had its own tab
+    return Object.assign({}, HEAD_DEFAULT, r.headTop != null ? { top: r.headTop } : {}, r.headBottom != null ? { bottom: r.headBottom } : {}, r.heading === 'retro' && r.style !== 'retro' ? { mode: 'retro' } : {});
+  }
+  function headingOf(P) {
+    const d = headingData(P), r = rsOf(P), style = !r.on ? 'text' : d.mode === 'auto' ? (r.style === 'retro' ? 'retro' : 'text') : d.mode;
+    return Object.assign(d, { style, pic: style !== 'text', h: style !== 'text' ? d.size : 0 });
+  }
   // overlays that ship with the editor (picked per project; none is on by default)
   const OVERLAYS = [
     { id: 'flag', name: 'American flag', image: 'assets/overlays/american_flag.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 1, fade: 0 },
@@ -449,7 +460,7 @@ class ${disp}: RscStandardDisplay
       L.push(`	};`);
       if (rs) {
         const r = rsOf(P), bg = `{0, 0, 0, ${n(r.opacity)}}`, hot = cfgColor(r.color, 0.92), th = textured(r);
-        const titleCol = r.heading === 'retro' ? '{0, 0, 0, 0}' : th ? cfgColor(th.title) : '{1, 1, 1, 1}';
+        const hd = headingOf(P), titleCol = hd.pic ? '{0, 0, 0, 0}' : hd.textColor ? cfgColor(hd.textColor) : th ? cfgColor(th.title) : '{1, 1, 1, 1}';
         const nameCol = th ? cfgColor(th.name, 0.85) : '{1, 1, 1, 0.6}';
         L.push(`	class controls
 	{
@@ -522,9 +533,9 @@ class ${disp}: RscStandardDisplay
   // Arma's script and CBA's both place the buttons in code, so the layout has to be applied in code too.
   // Runs once when the menu opens and once per Options click; no loops.
   function sqfPauseLayout(P) {
-    const r = rsOf(P);
+    const r = rsOf(P), hd = headingOf(P), off = (v) => v ? (v > 0 ? ' + ' : ' - ') + n(Math.abs(v)) : '';
     return String.raw`// ---- Arma's own pause buttons: JANFU layout (look comes from config.cpp) ----------------------
-uiNamespace setVariable ["JANFU_pLay", [${[r.x, r.y, r.w, r.h, r.gap, r.subH, r.indent, r.font, r.subFont, r.heading === 'retro' ? HEAD_H : 0].map(n).join(', ')}]];
+uiNamespace setVariable ["JANFU_pLay", [${[r.x, r.y, r.w, r.h, r.gap, r.subH, r.indent, r.font, r.subFont, hd.h].map(n).join(', ')}]];
 // the Options list: Arma's 4 buttons plus any CBA adds (Addon Options, ACE, ...)
 uiNamespace setVariable ["JANFU_pSubs", {
     params ["_display"];
@@ -563,7 +574,7 @@ uiNamespace setVariable ["JANFU_pLayout", {
     };
     // picture heading (themes that draw "GAME PAUSED" as a picture) sits just above the title row
     private _head = _display displayCtrl 98795;
-    if (!isNull _head) then { [_head, _x0 - 8, _y - _hh + 6, _hh * 2, _hh] call _place };
+    if (!isNull _head) then { [_head, _x0 - 8${off(hd.dx)}, _y - _hh + 6${off(hd.dy)}, _hh * 2, _hh] call _place };
     { [_display displayCtrl _x, _x0, _y, _w, 30] call _place } forEach [1050, 523, 109];
     _y = _y + 30 + 8;
     private _ys = _y;
@@ -616,7 +627,7 @@ diag_log "[JANFU_Pause] layout applied";`;
 params ["_display"];
 if (isNull _display) exitWith {};
 ` + SQF_HELPERS + '\n\n' + (P.pause.enabled ? sqfElements(P, 'pause', lay, P.addon.prefix) + '\n\n' : '')
-      + (rsOf(P).on && rsOf(P).heading === 'retro' ? `// picture heading in place of Arma's GAME PAUSED title (placed by the layout below)
+      + (headingOf(P).pic ? `// picture heading in place of Arma's GAME PAUSED title (placed by the layout below)
 private _headPic = _display ctrlCreate ["RscPicture", 98795];
 _headPic ctrlSetText ${q('\\' + P.addon.prefix + '\\data\\ui\\heading.paa')};
 _headPic ctrlCommit 0;\n\n` : '')
@@ -1004,6 +1015,6 @@ _display displayAddEventHandler ["KeyDown", {
   }
 
   const Gen = { DESIGN_W, DESIGN_H, defaultProject, layout, genConfig, genMenu, genPause, genMusicStop, genSceneScript, genSceneMission, genSceneInit, sceneWorlds, sceneOn, cfgPause, cfgBackdrop, check, slug,
-    PAUSE_TEXT, PAUSE_KEYS, PAUSE_LABELS, HEAD_H, textured, rsOf, overlayOn, scanOn, overlayBox, OVERLAYS };
+    PAUSE_TEXT, PAUSE_KEYS, PAUSE_LABELS, headingData, headingOf, textured, rsOf, overlayOn, scanOn, overlayBox, OVERLAYS };
   if (typeof module !== 'undefined' && module.exports) module.exports = Gen; else root.Gen = Gen;
 })(typeof window !== 'undefined' ? window : globalThis);
