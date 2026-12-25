@@ -493,6 +493,9 @@ ${menuLines(P, look, 1)}
     { group: 'arma', id: 'aaf', name: 'AAF', image: 'assets/overlays/a3_aaf.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 0.5, fade: 0 },
     { group: 'arma', id: 'ctrg', name: 'CTRG', image: 'assets/overlays/a3_ctrg.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 0.5, fade: 0 },
     { group: 'arma', id: 'livonia', name: 'Livonia', image: 'assets/overlays/a3_livonia.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 0.5, fade: 0 },
+    { group: 'arma', id: 'rays', name: 'Green rays', image: 'assets/overlays/a3_rays.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 0.5, fade: 0 },
+    { group: 'arma', id: 'redstar', name: 'Red star', image: 'assets/overlays/a3_redstar.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 0.5, fade: 0 },
+    { group: 'arma', id: 'swords', name: 'Crossed swords', image: 'assets/overlays/a3_swords.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 0.5, fade: 0 },
     { group: 'other', id: 'vietnam', name: 'Vietnam', image: 'assets/overlays/vietnam.webp', aspect: 1672 / 941, trim: 0.49, shift: 0, opacity: 0.5, fade: 0 },
     { group: 'other', id: 'coldwar', name: 'Cold War', image: 'assets/overlays/cold_war.webp', aspect: 1344 / 756, trim: 0.497, shift: 0, opacity: 0.5, fade: 0 }
   ];
