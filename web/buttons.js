@@ -415,7 +415,7 @@
 
   // ------------------------------------------------------------ pictures: retro heading, scanlines
   const HEADINGS = [
-    ['text', 'Arma text', "Arma's own GAME PAUSED title, in any colour"],
+    ['text', 'Arma text', "Arma's own title, with your words and colour"],
     ['retro', 'Retro script', 'Script over bold slab letters, with a sparkle'],
     ['stencil', 'Stencil', 'Worn army stencil with a painted stripe'],
     ['terminal', 'Terminal', 'Glowing monospace with a block cursor'],
