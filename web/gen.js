@@ -378,8 +378,8 @@ call _tick;`);
   };
   const textured = (r) => r.on && r.style && r.style !== 'flat' && PAUSE_TEXT[r.style];
   // The GAME PAUSED heading has its own settings (P.pause.heading). Nothing about it follows the theme.
-  // mode: 'text' (Arma's own title), a drawn style with the user's words, or one of HEAD_PICS.
-  const HEAD_DEFAULT = { mode: 'text', top: 'Game', bottom: 'PAUSED', fill: '', edge: '', accent: '', textColor: '', size: 150, dx: 0, dy: 0, own: true };
+  // mode: 'text' (Arma's own title; words replaces its text when filled in), a drawn style with the user's words, or one of HEAD_PICS.
+  const HEAD_DEFAULT = { mode: 'text', words: '', top: 'Game', bottom: 'PAUSED', fill: '', edge: '', accent: '', textColor: '', size: 150, dx: 0, dy: 0, own: true };
   // finished heading pictures that ship with the editor; aspect = width / height, size = half the width in design px
   const HEAD_PICS = [
     ['script_stacked', 'Diner script', 657 / 252, 170], ['script_line', 'Diner script, one line', 929 / 169, 200], ['red_stars', 'Red stars', 1072 / 484, 170],
@@ -396,6 +396,7 @@ call _tick;`);
     if (!d.textColor && th) d.textColor = th.title;
     d.own = true; return d;
   }
+  const ownWords = (hd) => hd.pic ? '' : (hd.words || '').trim();   // the user's text for Arma's title, '' = leave it alone
   function headingOf(P) {
     const d = headingData(P), pic = HEAD_PICS.find(p => p.id === d.mode), style = rsOf(P).on ? d.mode : 'text', aspect = pic ? pic.aspect : 2;
     return Object.assign(d, { style, image: pic ? pic.image : '', aspect, pic: style !== 'text', h: style !== 'text' ? Math.round(d.size * 2 / aspect) : 0 });
@@ -478,7 +479,8 @@ class ${disp}: RscStandardDisplay
         L.push(`	class controls
 	{
 		class Title: RscTitle
-		{${disp === 'RscDisplayInterrupt' ? `
+		{${ownWords(hd) ? `
+			text = ${q(ownWords(hd))};` : disp === 'RscDisplayInterrupt' ? `
 			text = "GAME PAUSED";` : ''}
 			font = "PuristaBold";
 			sizeEx = "24 * safezoneH / 900";
@@ -644,6 +646,8 @@ if (isNull _display) exitWith {};
 private _headPic = _display ctrlCreate ["RscPicture", 98795];
 _headPic ctrlSetText ${q('\\' + P.addon.prefix + '\\data\\ui\\heading.paa')};
 _headPic ctrlCommit 0;\n\n` : '')
+      + (rsOf(P).on && ownWords(headingOf(P)) ? `// the title's own words (Arma's script may have written its text first)
+(_display displayCtrl 523) ctrlSetText ${q(ownWords(headingOf(P)))};\n\n` : '')
       + (rsOf(P).on ? sqfPauseLayout(P) + '\n' : '');
   }
 

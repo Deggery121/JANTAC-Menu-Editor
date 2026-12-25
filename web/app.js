@@ -275,7 +275,7 @@ function drawPauseChrome(S) {
     const hd = Gen.headingOf(P), y = Math.min(rs.y, Math.max(40 + hd.h, 860 - total));
     const col = h('div', { class: 'fixed', style: { left: rs.x + 'px', top: y + 'px', width: rs.w + 'px' } });
     col.append(h('div', { style: { height: '30px', marginBottom: '8px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: '#fff' } },
-      h('span', { style: { font: '700 24px Barlow', letterSpacing: '.03em', color: hd.textColor || '#fff', visibility: hd.pic ? 'hidden' : 'visible' } }, 'GAME PAUSED'), h('span', { style: { font: '500 18px Barlow', opacity: .6 } }, 'Player Name')));
+      h('span', { style: { font: '700 24px Barlow', letterSpacing: '.03em', color: hd.textColor || '#fff', visibility: hd.pic ? 'hidden' : 'visible', whiteSpace: 'nowrap' } }, (hd.words || '').trim() || 'GAME PAUSED'), h('span', { style: { font: '500 18px Barlow', opacity: .6 } }, 'Player Name')));
     rows.forEach(([t, sub], i) => col.append(h('div', { style: { height: (sub ? rs.subH : rs.h) + 'px', marginBottom: rs.gap + 'px', marginLeft: sub ? rs.indent + 'px' : 0, background: i === 0 ? rs.color : `rgba(0,0,0,${rs.opacity})`, display: 'flex', alignItems: 'center', padding: '0 14px', font: `600 ${sub ? rs.subFont : rs.font}px Barlow`, letterSpacing: '.03em', color: t === 'SAVE' ? 'rgba(255,255,255,.35)' : '#eee' } }, t)));
     S.append(col); drawHeadPic(S, rs, y);
     // where Arma's debug console sits when it is shown (editor preview / debug-enabled missions)
@@ -295,7 +295,7 @@ function drawPauseThemed(S, rs) {
   const y = Math.min(rs.y, Math.max(40 + hh, 860 - total));
   const col = h('div', { class: 'fixed', style: { left: rs.x + 'px', top: y + 'px', width: rs.w + 'px' } });
   col.append(h('div', { style: { height: '30px', marginBottom: '8px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' } },
-    h('span', { style: { font: '700 24px Barlow', letterSpacing: '.03em', color: hd.textColor || '#fff', visibility: hh ? 'hidden' : 'visible' } }, 'GAME PAUSED'),
+    h('span', { style: { font: '700 24px Barlow', letterSpacing: '.03em', color: hd.textColor || '#fff', visibility: hh ? 'hidden' : 'visible', whiteSpace: 'nowrap' } }, (hd.words || '').trim() || 'GAME PAUSED'),
     h('span', { style: { font: '500 18px Barlow', color: th.name, opacity: 0.85 } }, 'Player Name')));
   rows.forEach(([t, sub], i) => {
     const k = sub ? 'sub' : PAUSE_ROW_KEY[t], st = i === 0 ? 'hot' : t === 'SAVE' ? 'off' : 'normal', ink = th[k] || th.def;
@@ -457,7 +457,8 @@ function headingSettings(I) {
   const pick = (key, def) => { const i = h('input', { type: 'color', value: o[key] || def }); i.addEventListener('input', () => { o[key] = i.value; upd(); }); return i; };
   const reset = (keys) => h('button', { class: 'small', onclick: () => { for (const k of keys) o[k] = ''; again(); } }, 'Reset colours');
   if (!d.pic) {
-    I.append(h('h2', {}, 'Colour'), row('Letters', pick('textColor', '#ffffff')), reset(['textColor']), h('div', { class: 'hint' }, 'Arma writes these words itself, in the player\'s language. The other styles under Your own words let you type your own.'));
+    I.append(h('h2', {}, 'Words'), row('Heading', text(o, 'words', { upper: true, ph: 'GAME PAUSED', on: upd }), 'Always capitals, on one line, next to the player\'s name, so keep it short. Leave it empty for the standard heading.'),
+      h('h2', {}, 'Colour'), row('Letters', pick('textColor', '#ffffff')), reset(['textColor']));
     return;
   }
   const slide = (key, min, max, step) => { const s = h('input', { type: 'range', min, max, step, value: o[key] }); s.addEventListener('input', () => { o[key] = parseFloat(s.value); upd(); }); return s; };
