@@ -393,10 +393,12 @@ call _tick;`);
   const OVERLAYS = [
     { id: 'flag', name: 'American flag', image: 'assets/overlays/american_flag.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 1, fade: 0 },
     { id: 'vietnam', name: 'Vietnam', image: 'assets/overlays/vietnam.webp', aspect: 1672 / 941, trim: 0.49, shift: 0, opacity: 1, fade: 0 },
-    { id: 'blue', name: 'Blue force', image: 'assets/overlays/faction_blue.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 1, fade: 0 },
-    { id: 'red', name: 'Red force', image: 'assets/overlays/faction_red.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 1, fade: 0 },
-    { id: 'green', name: 'Guerrilla', image: 'assets/overlays/faction_green.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 1, fade: 0 },
-    { id: 'retro', name: 'Retro rocket', image: 'assets/overlays/retro_rocket.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 1, fade: 0 },
+    { id: 'nato', name: 'NATO', image: 'assets/overlays/a3_nato.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 1, fade: 0 },
+    { id: 'csat', name: 'CSAT', image: 'assets/overlays/a3_csat.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 1, fade: 0 },
+    { id: 'fia', name: 'FIA', image: 'assets/overlays/a3_fia.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 1, fade: 0 },
+    { id: 'aaf', name: 'AAF', image: 'assets/overlays/a3_aaf.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 1, fade: 0 },
+    { id: 'ctrg', name: 'CTRG', image: 'assets/overlays/a3_ctrg.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 1, fade: 0 },
+    { id: 'livonia', name: 'Livonia', image: 'assets/overlays/a3_livonia.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 1, fade: 0 },
     { id: 'coldwar', name: 'Cold War', image: 'assets/overlays/cold_war.webp', aspect: 1344 / 756, trim: 0.497, shift: 0, opacity: 1, fade: 0 }
   ];
   // The part of the picture that is used: from shift (cut off the left) to trim (where its empty right side starts).

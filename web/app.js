@@ -43,7 +43,7 @@ async function guard(fn) { try { return await fn(); } catch (e) { console.error(
 function migrate(p) {
   const d = Gen.defaultProject();
   const fill = (a, b) => { for (const k in b) { if (a[k] === undefined) a[k] = clone(b[k]); else if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && typeof a[k] === 'object') fill(a[k], b[k]); } };
-  fill(p, d); return p;
+  fill(p, d); migrateOverlay(p.overlay); return p;
 }
 function loadProject(r) {
   if (!r) return;
@@ -462,6 +462,13 @@ function headingSettings(I) {
     h('button', { class: 'small', onclick: () => { o.size = 150; o.dx = o.dy = 0; again(); } }, 'Reset size and position'));
 }
 // the optional overlay (built-in or the user's own picture) and the scanline layer
+// overlays that were replaced or dropped, so projects that used one still open with a picture that exists
+const OLD_OVERLAYS = { faction_blue: 'nato', faction_red: 'csat', faction_green: 'fia', retro_rocket: '' };
+function migrateOverlay(o) {
+  const m = o && /^assets\/overlays\/(\w+)\.webp$/.exec(o.image || ''), id = m && OLD_OVERLAYS[m[1]];
+  if (id == null) return;
+  o.image = id ? Gen.OVERLAYS.find(b => b.id === id).image : '';
+}
 const builtinOverlay = (o) => Gen.OVERLAYS.find(b => b.image === o.image);
 function setOverlay(id) {   // '' = none, 'custom' = the imported picture, else a built-in id
   const o = P.overlay, b = id === 'custom' ? o.custom : Gen.OVERLAYS.find(v => v.id === id);
@@ -474,7 +481,11 @@ function overlaySettings(I) {
   if (o.image && !builtinOverlay(o) && !o.custom) o.custom = { image: o.image, aspect: o.aspect, trim: o.trim, shift: o.shift, opacity: o.opacity, fade: o.fade };
   const upd = () => { if (o.custom && o.image === o.custom.image) for (const k of ['shift', 'opacity', 'fade']) o.custom[k] = o[k]; changed(); refreshStage(); };
   const cur = !o.image ? '' : (builtinOverlay(o) || { id: 'custom' }).id;
-  const pick = (id) => { setOverlay(id); changed({ now: true }); refreshStage(); buildInspector(); };
+  const pick = (id) => {   // the opacity you set stays when you switch between built-in overlays
+    const keep = builtinOverlay(o) && id && id !== 'custom' ? o.opacity : null;
+    setOverlay(id); if (keep != null) o.opacity = keep;
+    changed({ now: true }); refreshStage(); buildInspector();
+  };
   const tile = (id, name, img) => h('button', { class: 'styletile' + (id === cur ? ' on' : ''), 'aria-pressed': id === cur ? 'true' : 'false', onclick: () => pick(id) },
     h('span', { class: 'swell ovl' }, img ? h('img', { src: purl(img), alt: '' }) : null), h('span', { class: 'nm' }, name));
   I.append(h('h2', {}, 'Overlay'), h('div', { class: 'styletiles' }, tile('', 'None'), Gen.OVERLAYS.map(b => tile(b.id, b.name, b.image)), o.custom ? tile('custom', 'Your picture', o.custom.image) : null),
@@ -482,7 +493,9 @@ function overlaySettings(I) {
     h('div', { class: 'hint' }, 'Optional. Sits above the background and under the buttons, starting at the left edge, full height. Your own picture works best as a PNG with a see-through background.'));
   if (o.image) {
     const slide = (key, min, max, step) => { const s = h('input', { type: 'range', min, max, step, value: o[key] }); s.addEventListener('input', () => { o[key] = parseFloat(s.value); upd(); }); return s; };
-    I.append(row('Strength', slide('opacity', 0.1, 1, 0.05)), row('Move left', slide('shift', 0, 0.6, 0.01), 'Slides the picture off the left edge so less of the screen is covered.'), row('Fade right edge', slide('fade', 0, 1, 0.05)),
+    const op = slide('opacity', 0.05, 1, 0.05), pct = h('span', { class: 'pct' }), show = () => { pct.textContent = Math.round(op.value * 100) + '%'; };
+    op.setAttribute('aria-label', 'Overlay opacity'); op.addEventListener('input', show); show();
+    I.append(row('Opacity', h('div', { class: 'withpct' }, op, pct), 'Lower it to let more of the background show through.'), row('Move left', slide('shift', 0, 0.6, 0.01), 'Slides the picture off the left edge so less of the screen is covered.'), row('Fade right edge', slide('fade', 0, 1, 0.05)),
       h('div', { style: { display: 'flex', gap: '16px' } }, check(o, 'main', 'Main menu', upd), check(o, 'pause', 'Pause menu', upd)));
   }
   I.append(check(o, 'scan', 'Scanlines over the whole screen', () => { upd(); buildInspector(); }));

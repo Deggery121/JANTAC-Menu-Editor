@@ -477,7 +477,7 @@
     { id: 'steel', name: 'Steel', deploy: 'pill', color: '#4c5866', link: 'arrow', accent: '#a7bccf', bar: '#121417', pauseColor: '#4c5866', title: '#ffffff', tag: '#ffffff', pause: P0, scan: false },
     { id: 'terminal', name: 'Terminal', theme: true, deploy: 'terminal', color: '#3dff6e', link: 'bracket', accent: '#3dff6e', bar: '#06100a', pauseColor: '#2a9a4a', title: '#d9ffe3', tag: '#8dffa8', pause: { style: 'terminal', h: 44, gap: 10, font: 20 }, scan: true, overlay: 'coldwar' },
     { id: 'ww2', name: 'WW2 stencil', theme: true, deploy: 'stencil', color: '#c2b083', link: 'typewriter', accent: '#b8a679', bar: '#1b1a13', pauseColor: '#b8a679', title: '#efe7cf', tag: '#e6dcc0', pause: { style: 'ww2', h: 44, gap: 10, font: 21 }, scan: false, overlay: 'flag' },
-    { id: 'retro', name: 'Retro signs', theme: true, deploy: 'ribbon', color: '#c23b2e', link: 'sign', accent: '#b8322a', bar: '#183038', pauseColor: '#c23b2e', title: '#f6ead0', tag: '#f2dcb4', pause: { style: 'retro', h: 50, gap: 14, font: 22 }, scan: false, overlay: 'retro' },
+    { id: 'retro', name: 'Retro signs', theme: true, deploy: 'ribbon', color: '#c23b2e', link: 'sign', accent: '#b8322a', bar: '#183038', pauseColor: '#c23b2e', title: '#f6ead0', tag: '#f2dcb4', pause: { style: 'retro', h: 50, gap: 14, font: 22 }, scan: false },
     { id: 'vietnam', name: 'Jungle', theme: true, deploy: 'stencil', color: '#a8322a', link: 'field', accent: '#cbb987', bar: '#1b2214', pauseColor: '#cbb987', title: '#f0e6c8', tag: '#e9dcb4', pause: { style: 'vietnam', h: 44, gap: 10, font: 21 }, scan: false, overlay: 'vietnam' }
   ];
 
