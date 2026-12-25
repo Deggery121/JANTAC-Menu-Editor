@@ -38,7 +38,7 @@
         links: { show: true, cx: 1340, cy: 398, h: 34, gap: 28 }
       },
       // optional picture down the left edge (the user's own image) and an optional full-screen scanline layer
-      overlay: { image: '', custom: null, aspect: 0.6, trim: 1, shift: 0, opacity: 0.9, fade: 0.55, main: true, pause: true, scan: false, scanOpacity: 0.3, scanMain: true, scanPause: true },
+      overlay: { image: '', custom: null, aspect: 0.6, trim: 1, shift: 0, opacity: 0.5, fade: 0.55, main: true, pause: true, scan: false, scanOpacity: 0.3, scanMain: true, scanPause: true },
       backgrounds: [],
       music: { include: true, file: 'assets/music.ogg', duration: 188, volume: 1, loop: true },
       world: { start: 'VR', vanillaScenes: true, scene: { on: true }, backdrop: { on: true, color: '#090b0e', crest: 0.1 } },
@@ -391,15 +391,15 @@ call _tick;`);
   }
   // overlays that ship with the editor (picked per project; none is on by default)
   const OVERLAYS = [
-    { id: 'flag', name: 'American flag', image: 'assets/overlays/american_flag.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 1, fade: 0 },
-    { id: 'vietnam', name: 'Vietnam', image: 'assets/overlays/vietnam.webp', aspect: 1672 / 941, trim: 0.49, shift: 0, opacity: 1, fade: 0 },
-    { id: 'nato', name: 'NATO', image: 'assets/overlays/a3_nato.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 1, fade: 0 },
-    { id: 'csat', name: 'CSAT', image: 'assets/overlays/a3_csat.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 1, fade: 0 },
-    { id: 'fia', name: 'FIA', image: 'assets/overlays/a3_fia.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 1, fade: 0 },
-    { id: 'aaf', name: 'AAF', image: 'assets/overlays/a3_aaf.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 1, fade: 0 },
-    { id: 'ctrg', name: 'CTRG', image: 'assets/overlays/a3_ctrg.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 1, fade: 0 },
-    { id: 'livonia', name: 'Livonia', image: 'assets/overlays/a3_livonia.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 1, fade: 0 },
-    { id: 'coldwar', name: 'Cold War', image: 'assets/overlays/cold_war.webp', aspect: 1344 / 756, trim: 0.497, shift: 0, opacity: 1, fade: 0 }
+    { id: 'flag', name: 'American flag', image: 'assets/overlays/american_flag.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 0.5, fade: 0 },
+    { id: 'vietnam', name: 'Vietnam', image: 'assets/overlays/vietnam.webp', aspect: 1672 / 941, trim: 0.49, shift: 0, opacity: 0.5, fade: 0 },
+    { id: 'nato', name: 'NATO', image: 'assets/overlays/a3_nato.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 0.5, fade: 0 },
+    { id: 'csat', name: 'CSAT', image: 'assets/overlays/a3_csat.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 0.5, fade: 0 },
+    { id: 'fia', name: 'FIA', image: 'assets/overlays/a3_fia.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 0.5, fade: 0 },
+    { id: 'aaf', name: 'AAF', image: 'assets/overlays/a3_aaf.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 0.5, fade: 0 },
+    { id: 'ctrg', name: 'CTRG', image: 'assets/overlays/a3_ctrg.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 0.5, fade: 0 },
+    { id: 'livonia', name: 'Livonia', image: 'assets/overlays/a3_livonia.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 0.5, fade: 0 },
+    { id: 'coldwar', name: 'Cold War', image: 'assets/overlays/cold_war.webp', aspect: 1344 / 756, trim: 0.497, shift: 0, opacity: 0.5, fade: 0 }
   ];
   // The part of the picture that is used: from shift (cut off the left) to trim (where its empty right side starts).
   // The full picture is as tall as the screen; w is the used part's width in design px.
@@ -420,7 +420,7 @@ ${tab}	x = "safezoneX";
 ${tab}	y = "safezoneY";
 ${tab}	w = "${n(overlayBox(o).w)} * (safezoneH / 900) * 0.75";
 ${tab}	h = "safezoneH";
-${tab}	colorText[] = {1, 1, 1, ${n(o.opacity == null ? 0.9 : o.opacity)}};
+${tab}	colorText[] = {1, 1, 1, ${n(o.opacity == null ? 0.5 : o.opacity)}};
 ${tab}};`);
     if (only !== 'overlay' && scanOn(P, where)) L.push(`${tab}class JANFU_Scanlines: RscPicture
 ${tab}{

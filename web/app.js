@@ -209,7 +209,7 @@ function drawOverlay(S, which) {
   if (o.image && o[which]) {
     const b = Gen.overlayBox(o), f = Math.max(0, Math.min(1, o.fade || 0));
     const mask = f > 0 ? `linear-gradient(90deg, #000 ${Math.round((1 - f) * 100)}%, transparent 100%)` : 'none';
-    S.append(h('div', { class: 'fixed', style: { left: 0, top: 0, width: b.w + 'px', height: '900px', overflow: 'hidden', opacity: o.opacity ?? 0.9, webkitMaskImage: mask, maskImage: mask, pointerEvents: 'none' } },
+    S.append(h('div', { class: 'fixed', style: { left: 0, top: 0, width: b.w + 'px', height: '900px', overflow: 'hidden', opacity: o.opacity ?? 0.5, webkitMaskImage: mask, maskImage: mask, pointerEvents: 'none' } },
       h('img', { src: purl(o.image), alt: '', style: { position: 'absolute', left: -b.from * b.full + 'px', top: 0, width: b.full + 'px', height: '900px', maxWidth: 'none' } })));
   }
 }
@@ -518,7 +518,7 @@ async function importOverlay() {
   const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let last = 0;
   for (let y = 0; y < c.height; y++) for (let x = c.width - 1; x > last; x--) if (d[(y * c.width + x) * 4 + 3] >= 24) { last = x; break; }
   const trim = Math.max(0.1, Math.min(1, (last + 4) / c.width));
-  o.custom = { image: 'assets/overlay.png', aspect: Math.max(0.15, Math.min(2.5, bmp.width / bmp.height)), trim, shift: 0, opacity: 0.9, fade: trim < 0.99 ? 0 : 0.55 };
+  o.custom = { image: 'assets/overlay.png', aspect: Math.max(0.15, Math.min(2.5, bmp.width / bmp.height)), trim, shift: 0, opacity: 0.5, fade: trim < 0.99 ? 0 : 0.55 };
   setOverlay('custom');
   changed({ now: true }); refreshStage(); buildInspector(); toast('Overlay added');
 }
