@@ -38,7 +38,7 @@
         links: { show: true, cx: 1340, cy: 398, h: 34, gap: 28 }
       },
       // optional picture down the left edge (the user's own image) and an optional full-screen scanline layer
-      overlay: { image: '', aspect: 0.6, opacity: 0.9, fade: 0.55, main: true, pause: true, scan: false, scanOpacity: 0.3, scanMain: true, scanPause: true },
+      overlay: { image: '', custom: null, aspect: 0.6, trim: 1, shift: 0, opacity: 0.9, fade: 0.55, main: true, pause: true, scan: false, scanOpacity: 0.3, scanMain: true, scanPause: true },
       backgrounds: [],
       music: { include: true, file: 'assets/music.ogg', duration: 188, volume: 1, loop: true },
       world: { start: 'VR', vanillaScenes: true, scene: { on: true }, backdrop: { on: true, color: '#090b0e', crest: 0.1 } },
@@ -378,22 +378,38 @@ call _tick;`);
   };
   const textured = (r) => r.on && r.style && r.style !== 'flat' && PAUSE_TEXT[r.style];
   const HEAD_H = 150;   // picture heading: 300 x 150 design px above the title row
+  // overlays that ship with the editor (picked per project; none is on by default)
+  const OVERLAYS = [
+    { id: 'flag', name: 'American flag', image: 'assets/overlays/american_flag.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 1, fade: 0 },
+    { id: 'vietnam', name: 'Vietnam', image: 'assets/overlays/vietnam.webp', aspect: 1672 / 941, trim: 0.49, shift: 0, opacity: 1, fade: 0 },
+    { id: 'blue', name: 'Blue force', image: 'assets/overlays/faction_blue.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 1, fade: 0 },
+    { id: 'red', name: 'Red force', image: 'assets/overlays/faction_red.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 1, fade: 0 },
+    { id: 'green', name: 'Guerrilla', image: 'assets/overlays/faction_green.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 1, fade: 0 },
+    { id: 'retro', name: 'Retro rocket', image: 'assets/overlays/retro_rocket.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 1, fade: 0 },
+    { id: 'coldwar', name: 'Cold War', image: 'assets/overlays/cold_war.webp', aspect: 1344 / 756, trim: 0.497, shift: 0, opacity: 1, fade: 0 }
+  ];
+  // The part of the picture that is used: from shift (cut off the left) to trim (where its empty right side starts).
+  // The full picture is as tall as the screen; w is the used part's width in design px.
+  function overlayBox(o) {
+    const trim = o.trim || 1, shift = Math.max(0, Math.min(o.shift || 0, trim - 0.05)), full = 900 * (o.aspect || 0.6);
+    return { full, from: shift, to: trim, w: full * (trim - shift) };
+  }
   const overlayOn = (P, where) => { const o = P.overlay || {}; return !!(o.image && o[where]); };
   const scanOn = (P, where) => { const o = P.overlay || {}; return !!(o.scan && o[where === 'main' ? 'scanMain' : 'scanPause']); };
   // the overlay and scanline pictures, as background-layer controls (under every button)
-  function cfgLayers(P, where, tab) {
+  function cfgLayers(P, where, tab, only) {   // only: 'overlay' or 'scan' (default both)
     const o = P.overlay || {}, pre = P.addon.prefix, L = [];
-    if (overlayOn(P, where)) L.push(`${tab}class JANFU_Overlay: RscPicture
+    if (only !== 'scan' && overlayOn(P, where)) L.push(`${tab}class JANFU_Overlay: RscPicture
 ${tab}{
 ${tab}	idc = 98751;
 ${tab}	text = ${q('\\' + pre + '\\data\\overlay.paa')};
 ${tab}	x = "safezoneX";
 ${tab}	y = "safezoneY";
-${tab}	w = "${n(900 * (o.aspect || 0.6))} * (safezoneH / 900) * 0.75";
+${tab}	w = "${n(overlayBox(o).w)} * (safezoneH / 900) * 0.75";
 ${tab}	h = "safezoneH";
 ${tab}	colorText[] = {1, 1, 1, ${n(o.opacity == null ? 0.9 : o.opacity)}};
 ${tab}};`);
-    if (scanOn(P, where)) L.push(`${tab}class JANFU_Scanlines: RscPicture
+    if (only !== 'overlay' && scanOn(P, where)) L.push(`${tab}class JANFU_Scanlines: RscPicture
 ${tab}{
 ${tab}	idc = 98752;
 ${tab}	text = ${q('\\' + pre + '\\data\\scanlines.paa')};
@@ -417,6 +433,8 @@ class ${disp}: RscStandardDisplay
 	class controlsBackground
 	{`];
       if (rs) L.push(`		class TitleBackground: RscText { colorBackground[] = {0, 0, 0, 0}; };`);
+      // the overlay goes under the dim layer, so the title and buttons stay readable on top of it
+      if (overlayOn(P, 'pause')) L.push(cfgLayers(P, 'pause', '\t\t', 'overlay'));
       if (dim) L.push(`		class JANFU_PauseDim: RscText
 		{
 			idc = 98790;
@@ -427,7 +445,7 @@ class ${disp}: RscStandardDisplay
 			h = "safezoneH";
 			colorBackground[] = {0, 0, 0, ${n(pz.dim)}};
 		};`);
-      if (layers) L.push(cfgLayers(P, 'pause', '\t\t'));
+      if (scanOn(P, 'pause')) L.push(cfgLayers(P, 'pause', '\t\t', 'scan'));
       L.push(`	};`);
       if (rs) {
         const r = rsOf(P), bg = `{0, 0, 0, ${n(r.opacity)}}`, hot = cfgColor(r.color, 0.92), th = textured(r);
@@ -986,6 +1004,6 @@ _display displayAddEventHandler ["KeyDown", {
   }
 
   const Gen = { DESIGN_W, DESIGN_H, defaultProject, layout, genConfig, genMenu, genPause, genMusicStop, genSceneScript, genSceneMission, genSceneInit, sceneWorlds, sceneOn, cfgPause, cfgBackdrop, check, slug,
-    PAUSE_TEXT, PAUSE_KEYS, PAUSE_LABELS, HEAD_H, textured, rsOf, overlayOn, scanOn };
+    PAUSE_TEXT, PAUSE_KEYS, PAUSE_LABELS, HEAD_H, textured, rsOf, overlayOn, scanOn, overlayBox, OVERLAYS };
   if (typeof module !== 'undefined' && module.exports) module.exports = Gen; else root.Gen = Gen;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -435,7 +435,7 @@
   }
 
   // Whole-menu looks: each sets the button styles and the colours that go with them.
-  // title/tag: main and pause title colours; pause: Arma's pause buttons; scan: scanline layer.
+  // title/tag: main and pause title colours; pause: Arma's pause buttons; scan: scanline layer; overlay: built-in overlay id.
   const P0 = { style: 'flat', h: 42, gap: 6, font: 19, heading: 'text' };
   const PRESETS = [
     { id: 'jantac', name: 'JANTAC', deploy: 'jantac', color: '#2f56d8', link: 'jantac', accent: '#7d9bff', bar: '#131418', pauseColor: '#2f56d8', title: '#ffffff', tag: '#ffffff', pause: P0, scan: false },
@@ -443,10 +443,10 @@
     { id: 'night', name: 'Night ops', deploy: 'tonal', color: '#c8402f', link: 'plate', accent: '#e0624f', bar: '#0d0e10', pauseColor: '#a3362a', title: '#ffffff', tag: '#ffffff', pause: P0, scan: false },
     { id: 'desert', name: 'Desert', deploy: 'solid', color: '#b5793a', link: 'pill', accent: '#e3a35c', bar: '#17130f', pauseColor: '#b5793a', title: '#ffffff', tag: '#ffffff', pause: P0, scan: false },
     { id: 'steel', name: 'Steel', deploy: 'pill', color: '#4c5866', link: 'arrow', accent: '#a7bccf', bar: '#121417', pauseColor: '#4c5866', title: '#ffffff', tag: '#ffffff', pause: P0, scan: false },
-    { id: 'terminal', name: 'Terminal', theme: true, deploy: 'terminal', color: '#3dff6e', link: 'bracket', accent: '#3dff6e', bar: '#06100a', pauseColor: '#2a9a4a', title: '#d9ffe3', tag: '#8dffa8', pause: { style: 'terminal', h: 44, gap: 10, font: 20, heading: 'text' }, scan: true },
-    { id: 'ww2', name: 'WW2 stencil', theme: true, deploy: 'stencil', color: '#c2b083', link: 'typewriter', accent: '#b8a679', bar: '#1b1a13', pauseColor: '#b8a679', title: '#efe7cf', tag: '#e6dcc0', pause: { style: 'ww2', h: 44, gap: 10, font: 21, heading: 'text' }, scan: false },
-    { id: 'retro', name: 'Retro signs', theme: true, deploy: 'ribbon', color: '#c23b2e', link: 'sign', accent: '#b8322a', bar: '#183038', pauseColor: '#c23b2e', title: '#f6ead0', tag: '#f2dcb4', pause: { style: 'retro', h: 50, gap: 14, font: 22, heading: 'retro' }, scan: false },
-    { id: 'vietnam', name: 'Jungle', theme: true, deploy: 'stencil', color: '#a8322a', link: 'field', accent: '#cbb987', bar: '#1b2214', pauseColor: '#cbb987', title: '#f0e6c8', tag: '#e9dcb4', pause: { style: 'vietnam', h: 44, gap: 10, font: 21, heading: 'text' }, scan: false }
+    { id: 'terminal', name: 'Terminal', theme: true, deploy: 'terminal', color: '#3dff6e', link: 'bracket', accent: '#3dff6e', bar: '#06100a', pauseColor: '#2a9a4a', title: '#d9ffe3', tag: '#8dffa8', pause: { style: 'terminal', h: 44, gap: 10, font: 20, heading: 'text' }, scan: true, overlay: 'coldwar' },
+    { id: 'ww2', name: 'WW2 stencil', theme: true, deploy: 'stencil', color: '#c2b083', link: 'typewriter', accent: '#b8a679', bar: '#1b1a13', pauseColor: '#b8a679', title: '#efe7cf', tag: '#e6dcc0', pause: { style: 'ww2', h: 44, gap: 10, font: 21, heading: 'text' }, scan: false, overlay: 'flag' },
+    { id: 'retro', name: 'Retro signs', theme: true, deploy: 'ribbon', color: '#c23b2e', link: 'sign', accent: '#b8322a', bar: '#183038', pauseColor: '#c23b2e', title: '#f6ead0', tag: '#f2dcb4', pause: { style: 'retro', h: 50, gap: 14, font: 22, heading: 'retro' }, scan: false, overlay: 'retro' },
+    { id: 'vietnam', name: 'Jungle', theme: true, deploy: 'stencil', color: '#a8322a', link: 'field', accent: '#cbb987', bar: '#1b2214', pauseColor: '#cbb987', title: '#f0e6c8', tag: '#e9dcb4', pause: { style: 'vietnam', h: 44, gap: 10, font: 21, heading: 'text' }, scan: false, overlay: 'vietnam' }
   ];
 
   function rgbaOf(c) { return c.getContext('2d').getImageData(0, 0, c.width, c.height).data; }
