@@ -384,7 +384,9 @@ call _tick;`);
     { id: 'vietnam', name: 'Vietnam', image: 'assets/overlays/vietnam.webp', aspect: 1672 / 941, trim: 0.49, shift: 0, opacity: 1, fade: 0 },
     { id: 'blue', name: 'Blue force', image: 'assets/overlays/faction_blue.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 1, fade: 0 },
     { id: 'red', name: 'Red force', image: 'assets/overlays/faction_red.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 1, fade: 0 },
-    { id: 'green', name: 'Guerrilla', image: 'assets/overlays/faction_green.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 1, fade: 0 }
+    { id: 'green', name: 'Guerrilla', image: 'assets/overlays/faction_green.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 1, fade: 0 },
+    { id: 'retro', name: 'Retro rocket', image: 'assets/overlays/retro_rocket.webp', aspect: 1672 / 941, trim: 0.567, shift: 0, opacity: 1, fade: 0 },
+    { id: 'coldwar', name: 'Cold War', image: 'assets/overlays/cold_war.webp', aspect: 1344 / 756, trim: 0.497, shift: 0, opacity: 1, fade: 0 }
   ];
   // The part of the picture that is used: from shift (cut off the left) to trim (where its empty right side starts).
   // The full picture is as tall as the screen; w is the used part's width in design px.
