@@ -13,7 +13,7 @@ Edit the **JANTAC_UI** main menu and pause menu for Arma 3, then build `jantac_u
 - **Overlay (optional):** a picture that sits above the background and under the buttons, on the main menu, pause menu or both. Pick a built-in one (American flag, Vietnam, Cold War, or the Arma 3 flags: NATO, CSAT, FIA, AAF, CTRG and Livonia), import your own (a PNG with a see-through background works best), or leave it at None, the default. You can set its opacity (50% to start), move it left and fade its right edge. Three themes turn on a matching one: Terminal uses Cold War, WW2 stencil the American flag and Jungle Vietnam; themes never replace a picture you imported. A separate switch adds scanlines over the whole screen (the Terminal theme turns them on).
 - **Backgrounds:** add screenshots. The editor applies the JANFU grade, crops them to 16:9 and sizes them for Arma. You can reorder them, remove them, or keep one ungraded.
 - **Pause menu:** your additions to the Escape menu
-- **Other menus (first test, off by default):** gives Arma's options, multiplayer and scenario screens the original JANTAC colours. Choose which groups to restyle, the accent colour, and how dark panels and buttons are. Layout and labels stay Arma's.
+- **Other menus (off by default):** recolours Arma's options, multiplayer and scenario screens to match the preset on your main menu, or any one look you pick. Choose which groups to restyle, the accent colour, and how dark panels and buttons are. Layout and labels stay Arma's.
 - **Music & sound:** menu music (OGG, MP3, WAV, FLAC or M4A, converted to Ogg Vorbis), plus the quiet menu scene and backdrop
 - **Build:** packs everything into a PBO. You don't need pboProject or Arma 3 Tools.
 

@@ -406,6 +406,7 @@ function applyPreset(p) {
   Object.assign(P.main.deploy, { style: p.deploy, color: p.color });
   Object.assign(P.linkStyle, { style: p.link, accent: p.accent });
   P.main.topBar.color = p.bar;
+  if (P.menus && (P.menus.look || 'match') === 'match') delete P.menus.color;   // the other menus follow the new preset
   for (const m of [P.main, P.pause]) { m.title.color = p.title; m.tagline.color = p.tag; }
   Object.assign(rsGet(), p.pause, { color: p.pauseColor });
   // presets bring their own overlay (or none), but never replace a picture the user imported
@@ -826,7 +827,7 @@ function viewSound(v) {
 // ================================================================ OTHER MENUS (options, multiplayer, scenarios)
 let menuScreen = 'RscDisplayGameOptions';
 function viewMenus(v) {
-  P.menus = Object.assign({ on: false, theme: 'jantac', options: true, mp: true, sp: true }, P.menus || {});
+  P.menus = Object.assign({ on: false, look: 'match', options: true, mp: true, sp: true }, P.menus || {}); delete P.menus.theme;
   const o = P.menus, box = h('div', { class: 'stagebox' }), scale = h('div', { class: 'stagescale' }), stage = h('div', { class: 'stage menumock' });
   const I = h('div', { class: 'inspector' }), bar = h('div', { class: 'stagebar' });
   scale.append(stage); box.append(scale);
@@ -838,16 +839,16 @@ function viewMenus(v) {
   const upd = () => { changed(); draw(); }, again = () => { changed({ now: true }); render(); };
   bar.append(h('span', {}, 'Preview '), h('span', { class: 'chips' }, Gen.SCREENS.flatMap(g => g.screens).map(s => h('button', { class: 'chip' + (s.id === menuScreen ? ' on' : ''), 'aria-pressed': s.id === menuScreen ? 'true' : 'false', onclick: () => { menuScreen = s.id; render(); } }, s.name))));
   I.append(h('h2', {}, 'Other menus'), check(o, 'on', 'Restyle Arma\'s other menus', again),
-    h('div', { class: 'hint' }, 'A first test, in the original JANTAC look. It changes colours and the title font only. Arma keeps its own layout, labels and settings.'));
+    h('div', { class: 'hint' }, 'Changes colours and the title font only. Arma keeps its own layout, labels and settings.'));
   if (o.on) {
-    const m = Gen.menusOf(P), t = Gen.MENU_THEMES[m.theme];
+    const m = Gen.menusOf(P), found = Gen.MENU_THEMES[Gen.matchedLook(P)];
     const pick = h('input', { type: 'color', value: m.color, 'aria-label': 'Accent colour' }); pick.addEventListener('input', () => { o.color = pick.value; upd(); });
     const slide = (key, label) => { const pct = h('span', { class: 'pct' }), s = h('input', { type: 'range', min: 0.3, max: 1, step: 0.05, value: m[key], 'aria-label': label }), show = () => { pct.textContent = Math.round(s.value * 100) + '%'; };
       s.addEventListener('input', () => { o[key] = parseFloat(s.value); show(); upd(); }); show(); return h('div', { class: 'withpct' }, s, pct); };
-    I.append(h('h2', {}, 'Theme'), row('Look', select(o, 'theme', Object.entries(Gen.MENU_THEMES).map(([id, x]) => [id, x.name])), 'The other themes can follow once this one works in Arma.'),
+    I.append(h('h2', {}, 'Theme'), row('Look', select(o, 'look', [['match', 'Match (' + (found ? found.name : 'own colour') + ')'], ...Object.entries(Gen.MENU_THEMES).map(([id, x]) => [id, x.name])], () => { delete o.color; again(); }), 'Match follows your main menu preset. Or choose one look for these screens only.'),
       h('h2', {}, 'Screens'), ...Gen.SCREENS.map(g => check(o, g.id, g.name + ': ' + g.screens.map(s => s.name.toLowerCase()).join(', '), upd)),
-      h('h2', {}, 'Colours'), row('Accent', pick, 'Title bars, hovered buttons and selected rows.'), row('Panel darkness', slide('panelA', 'Panel darkness')), row('Button darkness', slide('btnA', 'Button darkness')),
-      h('button', { class: 'small', onclick: () => { delete o.color; delete o.panelA; delete o.btnA; again(); } }, 'Reset to ' + t.name),
+      h('h2', {}, 'Colours'), row('Accent', pick, 'Title bars, hovered buttons and selected rows. Text on it turns black or white so it stays readable.'), row('Panel darkness', slide('panelA', 'Panel darkness')), row('Button darkness', slide('btnA', 'Button darkness')),
+      h('button', { class: 'small', onclick: () => { delete o.color; delete o.panelA; delete o.btnA; again(); } }, 'Reset to ' + m.name),
       h('div', { class: 'hint' }, 'Open tabs stay white because Arma colours those itself. Drop-down lists and sliders are not restyled yet.'));
   }
   draw();
@@ -860,22 +861,22 @@ function drawMenuMock(S, id) {
   if (!Gen.BACKDROP_DISPLAYS.some(d => d[0] === id)) bd.on = false;   // these screens keep whatever is behind them
   S.replaceChildren(); S.style.background = bd.on ? bd.color : '#30363c';
   if (bd.on) S.append(h('img', { src: purl(P.main.crest.image), alt: '', style: { position: 'absolute', left: '521px', top: '171px', width: '558px', height: '558px', objectFit: 'contain', opacity: bd.crest } }));
-  const accent = on ? m.color : '#218a36', hot = on ? m.color : '#ffffff', hotInk = on ? '#fff' : '#000';
+  const accent = on ? m.color : '#218a36', hot = on ? m.color : '#ffffff', hotInk = on ? m.ink : '#000';
   let tabs = 0, btns = 0;
   for (const [role, x, y, w, ht, label] of scr.mock) {
     const st = { left: x + 'px', top: y + 'px', width: w + 'px', height: ht + 'px' }, el = h('div', { class: 'mm mm-' + role, style: st });
     let t = label;
-    if (role === 'bar') st.background = on ? accent : rgba(accent, 0.8);
+    if (role === 'bar') st.background = on ? m.bar : rgba(accent, 0.8);
     else if (role === 'panel') st.background = on ? rgba(m.panel, m.panelA) : 'rgba(0,0,0,.7)';
-    else if (role === 'title') st.fontWeight = on ? 700 : 500;
-    else if (role === 'name') t = 'Player Name';
+    else if (role === 'title') { st.fontWeight = on ? 700 : 500; st.color = on ? m.title : '#fff'; }
+    else if (role === 'name') { t = 'Player Name'; st.color = on ? m.title : '#fff'; }
     else if (role === 'tab') { const open = tabs++ === (id === 'RscDisplayMultiplayer' ? 1 : 0) || label === 'Internet'; st.background = open ? '#fff' : '#000'; st.color = open ? '#000' : '#fff'; }
-    else if (role === 'btn') { const h1 = !!label && btns++ === 0; st.background = h1 ? hot : `rgba(0,0,0,${on ? m.btnA : 0.8})`; st.color = h1 ? hotInk : '#e5e5e5'; }
-    else if (role === 'cta') { st.background = accent; }
+    else if (role === 'btn') { const h1 = !!label && btns++ === 0; st.background = h1 ? hot : `rgba(0,0,0,${on ? m.btnA : 0.8})`; st.color = h1 ? hotInk : on ? m.text : '#e5e5e5'; }
+    else if (role === 'cta') { st.background = accent; st.color = on ? m.ink : '#fff'; }
     else if (role === 'combo') t = 'Standard';
     else if (role === 'xlist') t = 'Enabled';
     Object.assign(el.style, st); el.textContent = t;
-    if (role === 'list') for (let i = 0; i < Math.min(4, Math.floor(ht / 30)); i++) { const cls = h('div', { class: 'mmrow', style: { background: i === 0 ? (on ? rgba(m.color, 0.92) : '#f2f2f2') : 'transparent', color: i === 0 ? (on ? '#fff' : '#000') : '#fff' } }, id === 'RscDisplayMultiplayer' ? ['JANFU Tactical', 'Example server', 'Training server', 'Public co-op'][i] : ['Squad Leader', 'Medic', 'Autorifleman', 'Rifleman'][i]); el.append(cls); }
+    if (role === 'list') for (let i = 0; i < Math.min(4, Math.floor(ht / 30)); i++) { const cls = h('div', { class: 'mmrow', style: { background: i === 0 ? (on ? rgba(m.color, 0.92) : '#f2f2f2') : 'transparent', color: i === 0 ? hotInk : '#fff' } }, id === 'RscDisplayMultiplayer' ? ['JANFU Tactical', 'Example server', 'Training server', 'Public co-op'][i] : ['Squad Leader', 'Medic', 'Autorifleman', 'Rifleman'][i]); el.append(cls); }
     S.append(el);
   }
   S.append(h('div', { class: 'fixed', style: { right: '14px', bottom: '8px', fontSize: '14px', color: 'rgba(255,255,255,.65)' } }, on ? 'Approximate preview. The first button shows the hover colour.' : 'Arma\'s own look: this screen is not restyled'));

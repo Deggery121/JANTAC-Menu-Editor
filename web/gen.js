@@ -313,30 +313,59 @@ call _tick;`);
   // ---------------------------------------------------------------- Arma's other menus (options, multiplayer, scenarios)
   // Only colours and the title font change; layout, labels and behaviour stay Arma's. Off by default.
   const SCREENS = typeof module !== 'undefined' && module.exports ? require('./screens.js') : root.SCREENS;
-  const MENU_THEMES = { jantac: { name: 'JANTAC original', color: '#2f56d8', panel: '#0b0e14', panelA: 0.85, btnA: 0.6 } };
+  // color: hover, selected rows and Join; bar: title bar (default color); ink: text on color; text: button labels; title: title and player name
+  const MENU_THEMES = {
+    jantac: { name: 'JANTAC original', color: '#2f56d8', panel: '#0b0e14' },
+    field: { name: 'Field', color: '#5b6b3a', panel: '#12140d' },
+    night: { name: 'Night ops', color: '#a3362a', panel: '#0d0e10' },
+    desert: { name: 'Desert', color: '#96602a', panel: '#17130f' },
+    steel: { name: 'Steel', color: '#4c5866', panel: '#121417' },
+    terminal: { name: 'Terminal', color: '#3dff6e', bar: '#0f4a22', ink: '#04140a', text: '#8dffa8', title: '#8dffa8', panel: '#06100a' },
+    ww2: { name: 'WW2 stencil', color: '#c2b083', bar: '#57503a', ink: '#23221a', text: '#efe7cf', title: '#efe7cf', panel: '#1b1a13' },
+    retro: { name: 'Retro signs', color: '#b8322a', ink: '#f6ead0', text: '#f2dcb4', title: '#f6ead0', panel: '#183038' },
+    vietnam: { name: 'Jungle', color: '#cbb987', bar: '#3f4a28', ink: '#1f2414', text: '#e9dcb4', title: '#f0e6c8', panel: '#1b2214' }
+  };
+  // black or white, whichever reads better on a colour
+  const inkOn = (hex) => {
+    const [r, g, b] = [1, 3, 5].map(i => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.22 ? '#000000' : '#ffffff';
+  };
+  // the theme the main menu is wearing, read from its buttons so older projects match too
+  const FLAT_PRESETS = { '#2f56d8': 'jantac', '#5b6b3a': 'field', '#c8402f': 'night', '#b5793a': 'desert', '#4c5866': 'steel' };
+  function matchedLook(P) {
+    const d = P.main.deploy, col = (d.color || '#2f56d8').toLowerCase();
+    if (d.style === 'terminal') return 'terminal';
+    if (d.style === 'ribbon') return 'retro';
+    if (d.style === 'stencil') return (P.linkStyle || {}).style === 'field' ? 'vietnam' : 'ww2';
+    return FLAT_PRESETS[col] || '';
+  }
   const menusOf = (P) => {
-    const m = P.menus || {}, t = MENU_THEMES[m.theme] || MENU_THEMES.jantac;
-    return Object.assign({ on: false, theme: 'jantac', options: true, mp: true, sp: true }, t, m, { color: m.color || t.color });
+    const m = P.menus || {}, look = m.look || 'match', id = MENU_THEMES[look] ? look : matchedLook(P);
+    const t = Object.assign({ text: '#ffffff', title: '#ffffff', ink: '#ffffff', panelA: 0.85, btnA: 0.6 }, MENU_THEMES[id] || { name: 'your main menu colour', color: P.main.deploy.color, own: true, panel: '#0b0e14' });
+    const color = m.color || t.color, own = m.color || t.own, ink = own ? inkOn(color) : t.ink;
+    return Object.assign({ on: false, options: true, mp: true, sp: true }, t, m, { look, color, ink, bar: own ? color : t.bar || color, title: own ? ink : t.title });
   };
   const menuScreens = (P) => { const m = menusOf(P); return m.on ? SCREENS.filter(g => m[g.id]).flatMap(g => g.screens) : []; };
   // config lines for one section (0 = backgrounds, 1 = controls) of a screen
   function menuLines(P, scr, section) {
-    const m = menusOf(P), hot = cfgColor(m.color, 0.92), solid = cfgColor(m.color), white = '{1, 1, 1, 1}';
-    const btn = `colorBackgroundFocused[] = ${hot}; colorBackground2[] = ${hot}; colorFocused[] = ${white}; color2[] = ${white};`;
+    const m = menusOf(P), hot = cfgColor(m.color, 0.92), solid = cfgColor(m.color), ink = cfgColor(m.ink);
+    const label = m.text === '#ffffff' ? '' : `color[] = ${cfgColor(m.text)}; `, head = m.title === '#ffffff' ? '' : `colorText[] = ${cfgColor(m.title)};`;
+    const btn = `colorBackgroundFocused[] = ${hot}; colorBackground2[] = ${hot}; colorFocused[] = ${ink}; color2[] = ${ink};`;
     const body = {
-      bar: `colorBackground[] = ${solid};`,
+      bar: `colorBackground[] = ${cfgColor(m.bar)};`,
       panel: `colorBackground[] = ${cfgColor(m.panel, m.panelA)};`,
-      title: 'font = "PuristaBold";',
-      btn: `colorBackground[] = {0, 0, 0, ${n(m.btnA)}}; ` + btn,
+      title: ('font = "PuristaBold"; ' + head).trim(),
+      name: head,
+      btn: `colorBackground[] = {0, 0, 0, ${n(m.btnA)}}; ` + label + btn,
       tab: btn,   // Arma's scripts colour the tabs themselves (white = open tab)
-      cta: `colorBackground[] = ${solid}; ` + btn,
-      list: `colorSelect[] = ${white}; colorSelect2[] = ${white}; colorSelectBackground[] = ${hot}; colorSelectBackground2[] = ${hot};`
+      cta: `colorBackground[] = ${solid}; ` + (m.ink === '#ffffff' ? '' : `color[] = ${ink}; `) + btn,
+      list: `colorSelect[] = ${ink}; colorSelect2[] = ${ink}; colorSelectBackground[] = ${hot}; colorSelectBackground2[] = ${hot};`
     };
-    return scr.edit.filter(e => e[0] === section).map(([, cls, parent, role]) => `\t\tclass ${cls}: ${parent} { ${body[role]} };`).join('\n');
+    return scr.edit.filter(e => e[0] === section && body[e[3]]).map(([, cls, parent, role]) => `\t\tclass ${cls}: ${parent} { ${body[role]} };`).join('\n');
   }
   function cfgMenus(P, done) {   // screens the backdrop block has not already written
     const list = menuScreens(P).filter(s => !done.has(s.id));
-    return list.length ? '\n// ---- Arma\'s other menus in the JANTAC look ----\n' + list.map(s => `class ${s.id}${s.parent ? ': ' + s.parent : ''}
+    return list.length ? '\n// ---- Arma\'s other menus, matching the theme ----\n' + list.map(s => `class ${s.id}${s.parent ? ': ' + s.parent : ''}
 {
 	class ${s.secs[0]}
 	{
@@ -1075,6 +1104,6 @@ _display displayAddEventHandler ["KeyDown", {
   }
 
   const Gen = { DESIGN_W, DESIGN_H, defaultProject, layout, genConfig, genMenu, genPause, genMusicStop, genSceneScript, genSceneMission, genSceneInit, sceneWorlds, sceneOn, cfgPause, cfgBackdrop, check, slug,
-    SCREENS, BACKDROP_DISPLAYS, MENU_THEMES, menusOf, PAUSE_TEXT, PAUSE_KEYS, PAUSE_LABELS, headingData, headingOf, HEAD_PICS, textured, rsOf, overlayOn, scanOn, overlayBox, OVERLAYS };
+    SCREENS, BACKDROP_DISPLAYS, MENU_THEMES, menusOf, matchedLook, PAUSE_TEXT, PAUSE_KEYS, PAUSE_LABELS, headingData, headingOf, HEAD_PICS, textured, rsOf, overlayOn, scanOn, overlayBox, OVERLAYS };
   if (typeof module !== 'undefined' && module.exports) module.exports = Gen; else root.Gen = Gen;
 })(typeof window !== 'undefined' ? window : globalThis);
